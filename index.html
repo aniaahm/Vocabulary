@@ -192,6 +192,7 @@
     let isFirebaseLive = false;
     let fbAuth = null;
     let fbDb = null;
+    let lastFirebaseError = '';
 
     function captureInviteFromUrl() {
       try {
@@ -202,12 +203,14 @@
     function getActiveInviteCode() {
       return (sessionStorage.getItem(INVITE_KEY) || '').trim().toUpperCase();
     }
+    function getExpectedInviteCode() {
+      return (state.db.groupInviteCode || state.db.inviteCode || window.DEFAULT_INVITE_CODE || 'VARSITY2027').toUpperCase();
+    }
     function isInviteAuthorized() {
-      const valid = (state.db.inviteCode || window.DEFAULT_INVITE_CODE || 'VARSITY2027').toUpperCase();
-      return Boolean(getActiveInviteCode() && getActiveInviteCode() === valid);
+      return Boolean(getActiveInviteCode() && getActiveInviteCode() === getExpectedInviteCode());
     }
     function getInviteLink() {
-      const code = encodeURIComponent((state.db.inviteCode || window.DEFAULT_INVITE_CODE || 'VARSITY2027').toUpperCase());
+      const code = encodeURIComponent(getExpectedInviteCode());
       return window.location.origin + window.location.pathname + '?invite=' + code;
     }
 
@@ -221,6 +224,7 @@
       const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
       return {
         inviteCode: window.DEFAULT_INVITE_CODE || 'VARSITY2027',
+        groupInviteCode: window.DEFAULT_INVITE_CODE || 'VARSITY2027',
         sets: JSON.parse(JSON.stringify(SEED_SETS)),
         users: {
           'uid-admin': { uid: 'uid-admin', displayName: 'Group Admin', email: 'admin@varsityvocab.local', password: 'admin123', role: 'admin', joinedAt: '2026-12-20' },
@@ -246,13 +250,21 @@
 
     function initFirebase() {
       const c = window.FIREBASE_CONFIG;
-      if (!c || !c.apiKey || !c.projectId) return;
+      if (!c || !c.apiKey || !c.projectId) {
+        lastFirebaseError = 'Missing FIREBASE_CONFIG apiKey or projectId.';
+        return;
+      }
       try {
         if (!firebase.apps.length) firebase.initializeApp(c);
         fbAuth = firebase.auth();
         fbDb = firebase.firestore();
         isFirebaseLive = true;
-      } catch { isFirebaseLive = false; }
+        lastFirebaseError = '';
+      } catch (err) {
+        lastFirebaseError = err?.message || String(err);
+        console.error('Firebase init failed:', err);
+        isFirebaseLive = false;
+      }
     }
 
     const state = {
@@ -303,7 +315,7 @@
       el.className = 'pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-fade ' + cls;
       el.textContent = msg;
       box.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2800);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3500);
     }
     function showConfirm(title, message, onOk) {
       const modal = document.getElementById('confirm-modal');
@@ -345,13 +357,13 @@
       p.activityByDate[today] = (p.activityByDate[today] || 0) + 1;
       saveDB();
       if (isFirebaseLive && fbDb && fbAuth?.currentUser?.uid === uid) {
-        fbDb.collection('progress').doc(uid).set(p, { merge: true }).catch(() => {});
+        fbDb.collection('progress').doc(uid).set(p, { merge: true }).catch(err => console.error('Progress sync failed:', err));
       }
     }
     function persistSets() {
       saveDB();
       if (isFirebaseLive && fbDb && fbAuth?.currentUser) {
-        state.db.sets.forEach(s => fbDb.collection('sets').doc(s.id).set(s).catch(() => {}));
+        state.db.sets.forEach(s => fbDb.collection('sets').doc(s.id).set(s).catch(err => console.error('Set sync failed:', err)));
       }
     }
     function getSetCompletion(setObj, prog) {
@@ -373,11 +385,34 @@
       return { learnedCount, totalWords: words.length, setsCompleted, totalSets: sets.length, pct, streak: prog.streak || 1, knownCount: (prog.knownWordIds||[]).length, revisionCount: (prog.needsRevisionIds||[]).length, flashcardReviewedCount: prog.flashcardReviewedCount || 0 };
     }
 
+    async function syncGroupInviteCode() {
+      if (!isFirebaseLive || !fbDb) return;
+      try {
+        const snap = await fbDb.collection('groups').doc('main').get();
+        if (snap.exists) {
+          const data = snap.data() || {};
+          if (data.active !== false && data.inviteCode) {
+            state.db.groupInviteCode = String(data.inviteCode).trim().toUpperCase();
+            saveDB();
+          }
+        }
+      } catch (err) {
+        console.warn('Could not read groups/main inviteCode:', err);
+      }
+    }
+
     async function syncFirebase(uid, fallbackName, role='member') {
       if (!isFirebaseLive || !fbDb) return;
       try {
+        await syncGroupInviteCode();
         const setsSnap = await fbDb.collection('sets').get();
-        if (!setsSnap.empty) state.db.sets = setsSnap.docs.map(d => d.data()).sort((a,b)=>(a.order||99)-(b.order||99));
+        if (!setsSnap.empty) {
+          state.db.sets = setsSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.order||99)-(b.order||99));
+        } else {
+          for (const s of SEED_SETS) {
+            await fbDb.collection('sets').doc(s.id).set(s, { merge: true });
+          }
+        }
         const usersSnap = await fbDb.collection('users').get();
         usersSnap.forEach(d => { state.db.users[d.id] = { uid: d.id, ...d.data() }; });
         const progSnap = await fbDb.collection('progress').get();
@@ -391,7 +426,10 @@
           await fbDb.collection('progress').doc(uid).set(state.db.progress[uid], { merge: true });
         }
         saveDB();
-      } catch {}
+      } catch (err) {
+        console.error('Firestore sync failed:', err);
+        showToast('Signed in, but Firestore sync hit an error. Check console.', 'info');
+      }
     }
 
     async function loginUser(email, password) {
@@ -406,7 +444,11 @@
           state.view = 'dashboard';
           showToast('Welcome back, ' + state.currentUser.displayName + '!');
           render(); return;
-        } catch (e) { showToast(e.message || 'Sign-in failed.', 'error'); return; }
+        } catch (e) {
+          console.error('Firebase sign-in error:', e);
+          showToast((e.code ? e.code + ': ' : '') + (e.message || 'Sign-in failed.'), 'error');
+          return;
+        }
       }
       const user = Object.values(state.db.users).find(u => u.email.toLowerCase() === clean);
       if (!user || user.password !== password) { showToast('Invalid email or password.', 'error'); return; }
@@ -418,6 +460,7 @@
     }
 
     async function registerUser(displayName, email, password) {
+      await syncGroupInviteCode();
       if (!isInviteAuthorized()) { showToast('Invitation link required to join.', 'error'); return; }
       const name = (displayName || '').trim();
       const clean = (email || '').trim().toLowerCase();
@@ -433,7 +476,11 @@
           state.view = 'dashboard';
           showToast('Joined VARSITY VOCAB, ' + name + '!');
           render(); return;
-        } catch (e) { showToast(e.message || 'Registration failed.', 'error'); return; }
+        } catch (e) {
+          console.error('Firebase registration error:', e);
+          showToast((e.code ? e.code + ': ' : '') + (e.message || 'Registration failed.'), 'error');
+          return;
+        }
       }
       if (Object.values(state.db.users).some(u => u.email.toLowerCase() === clean)) { showToast('Email already registered.', 'error'); return; }
       const uid = 'uid-' + Date.now();
@@ -470,6 +517,7 @@
                 <span class="w-2 h-2 rounded-full ${isFirebaseLive ? 'bg-sage' : 'bg-brown'}"></span>
                 ${isFirebaseLive ? 'Live Firebase Sync' : 'Local / Demo Mode'}
               </div>
+              ${lastFirebaseError ? `<p class="mt-2 text-[11px] text-[#7A3E3A] font-medium">Init note: ${escapeHtml(lastFirebaseError)}</p>` : ''}
             </div>
             <div class="bg-surface border border-line rounded-2xl p-6 shadow-xs animate-fade">
               <div class="flex rounded-xl bg-cream p-1 mb-5 border border-line">
@@ -835,7 +883,7 @@
     function renderAdmin() {
       if (state.currentUser.role !== 'admin') return '<div class="bg-surface border border-line rounded-2xl p-8 text-center text-muted">Admin only.</div>';
       const activeSet = state.db.sets.find(s => s.id === state.adminEditSetId) || state.db.sets[0];
-      const rules = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /sets/{id} { allow read: if request.auth != null; allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }\n    match /users/{uid} { allow read: if request.auth != null; allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.role == 'member'; allow update: if request.auth != null && request.auth.uid == uid; }\n    match /progress/{uid} { allow read: if request.auth != null; allow write: if request.auth != null && request.auth.uid == uid; }\n  }\n}";
+      const rules = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /groups/{id} { allow read: if true; allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }\n    match /sets/{id} { allow read: if request.auth != null; allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }\n    match /users/{uid} { allow read: if request.auth != null; allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.role == 'member'; allow update: if request.auth != null && request.auth.uid == uid; }\n    match /progress/{uid} { allow read: if request.auth != null; allow write: if request.auth != null && request.auth.uid == uid; }\n  }\n}";
       return `
         <div class="max-w-4xl mx-auto">
           <h2 class="text-2xl font-extrabold text-forest mb-4">Admin Panel</h2>
@@ -853,7 +901,7 @@
           ` : state.adminTab === 'json' ? `
             <form onsubmit="event.preventDefault();try{const arr=JSON.parse(this.raw.value);const target=state.db.sets.find(s=>s.id===this.sid.value);target.words.push(...arr.map((w,i)=>({id:'w-'+Date.now()+'-'+i,word:w.word,ipa:w.ipa||'//',pos:w.pos||'Noun',meaning:w.meaning||'',bangla:w.bangla||'',synonyms:w.synonyms||[],antonyms:w.antonyms||['No direct antonym'],example:w.example||'',banglaExample:w.banglaExample||''})));persistSets();showToast('Imported '+arr.length+' words!');render();}catch(e){showToast('Invalid JSON','error');}" class="bg-surface border border-line rounded-2xl p-5 space-y-3"><select name="sid" class="px-3 py-2 rounded-xl border border-line text-sm font-bold">${state.db.sets.map(s=>`<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('')}</select><textarea name="raw" rows="8" placeholder='[{"word":"Candid","meaning":"Honest","bangla":"সৎ"}]' class="w-full p-3 rounded-xl border border-line font-mono text-xs"></textarea><button class="px-5 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold">Import JSON</button></form>
           ` : state.adminTab === 'invite' ? `
-            <div class="bg-surface border border-line rounded-2xl p-5 space-y-3"><p class="text-xs font-bold uppercase text-muted">Group Invite Link</p><div class="flex gap-2"><input readonly value="${escapeHtml(getInviteLink())}" class="flex-1 px-3 py-2 rounded-xl border border-line bg-cream font-mono text-xs" /><button onclick="copyText('${escapeHtml(getInviteLink())}')" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold">Copy</button></div></div>
+            <div class="bg-surface border border-line rounded-2xl p-5 space-y-3"><p class="text-xs font-bold uppercase text-muted">Group Invite Link (Active: ${escapeHtml(getExpectedInviteCode())})</p><div class="flex gap-2"><input readonly value="${escapeHtml(getInviteLink())}" class="flex-1 px-3 py-2 rounded-xl border border-line bg-cream font-mono text-xs" /><button onclick="copyText('${escapeHtml(getInviteLink())}')" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold">Copy</button></div></div>
           ` : `
             <div class="bg-surface border border-line rounded-2xl p-5 space-y-3"><div class="flex justify-between"><span class="text-xs font-bold uppercase text-muted">Firestore Rules</span><button onclick="copyText(decodeURIComponent('${encodeURIComponent(rules)}'))" class="text-xs font-bold text-forest">Copy Rules</button></div><pre class="p-4 rounded-xl bg-[#1F2A24] text-[#EAE4D9] text-xs overflow-x-auto">${escapeHtml(rules)}</pre></div>
           `}
@@ -905,6 +953,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       captureInviteFromUrl();
       initFirebase();
+      syncGroupInviteCode().then(() => render());
       const uid = localStorage.getItem(SESSION_KEY);
       if (uid && state.db.users[uid]) state.currentUser = state.db.users[uid];
       render();
