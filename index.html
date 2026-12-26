@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VARSITY VOCAB — Learning Hub</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 140'%3E%3Cdefs%3E%3Cpattern id='wd' width='12' height='12' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='3' r='1.5' fill='%236F6A6A'/%3E%3Ccircle cx='9' cy='9' r='1.5' fill='%236F6A6A'/%3E%3C/pattern%3E%3Cg id='w'%3E%3Cpath d='M 28 74 C 12 72 6 58 10 44 C 14 30 28 22 44 16 C 60 10 74 2 84 -8 C 93 -16 108 -13 113 -2 C 118 9 115 24 105 33 C 99 38 92 41 85 42 C 95 43 103 49 104 58 C 105 67 97 74 86 76 C 93 80 96 88 92 95 C 87 103 75 106 62 104 C 50 102 41 97 35 92 C 26 94 17 90 12 83' fill='url(%23wd)' stroke='%234A4545' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M 35 92 C 47 89 54 78 52 66 C 50 55 39 50 29 53 C 20 56 17 65 21 72 C 24 77 31 77 34 73' fill='none' stroke='%234A4545' stroke-width='2.2' stroke-linecap='round'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23w' transform='translate(126,24) scale(-1,1)'/%3E%3Cuse href='%23w' transform='translate(134,24)'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF8F5',
+            surface: '#FFFFFF',
+            sage: '#4F7762',
+            forest: '#2F4F3E',
+            'forest-dark': '#20382B',
+            blush: '#E8B4B8',
+            'blush-soft': '#F8ECEE',
+            brown: '#6E5341',
+            ink: '#212B25',
+            muted: '#5F6E65',
+            line: '#E6DFD5',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            bn: ['"Noto Sans Bengali"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #212B25;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .font-bn {
+      font-family: 'Noto Sans Bengali', sans-serif;
+    }
+    .flip-perspective {
+      perspective: 1400px;
+    }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 20px;
+    }
+    .flip-perspective:hover .flip-inner:not(.is-flipped) {
+      transform: translateY(-2px) scale(1.01);
+    }
+    .flip-inner.is-flipped {
+      transform: rotateY(180deg) scale(1.015);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 20px;
+      box-shadow: 0 12px 30px -14px rgba(47, 79, 62, 0.22);
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+    @keyframes cardTurnNext {
+      from { opacity: 0; transform: translateX(24px) rotateY(-6deg) scale(0.985); }
+      to { opacity: 1; transform: translateX(0) rotateY(0deg) scale(1); }
+    }
+    @keyframes cardTurnPrev {
+      from { opacity: 0; transform: translateX(-24px) rotateY(6deg) scale(0.985); }
+      to { opacity: 1; transform: translateX(0) rotateY(0deg) scale(1); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-card-next { animation: cardTurnNext 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-card-prev { animation: cardTurnPrev 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  </style>
+</head>
+<body class="min-h-screen bg-cream text-ink antialiased">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/40 p-4">
+    <div class="bg-surface border border-line rounded-2xl shadow-xl max-w-md w-full p-6 animate-fade">
+      <h3 id="confirm-title" class="text-lg font-bold text-forest">Confirm Action</h3>
+      <p id="confirm-message" class="mt-2 text-sm text-muted"></p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl border border-line text-sm font-semibold hover:bg-cream">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-dark">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="min-h-screen"></div>
+
+  <script>
+    window.FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDi_DmDRprrjVcT_8vrNb09NkT_NMZTziw",
+      authDomain: "vocabulary-c5b23.firebaseapp.com",
+      projectId: "vocabulary-c5b23",
+      storageBucket: "vocabulary-c5b23.firebasestorage.app",
+      messagingSenderId: "246570346622",
+      appId: "1:246570346622:web:8d72db03de0db77e02102f",
+      measurementId: "G-8213RH1DKG"
+    };
+    window.DEFAULT_INVITE_CODE = "VARSITY2026";
+  </script>
+
+  <script>
+    const SEED_SETS = [
+      {
+        id: 'day-01', title: 'Day 01', subtitle: 'Core Admission Vocabulary (Abridge–Antidote)', published: true, order: 1,
+        words: [
+          { id: 'd1-01', word: 'Abridge', ipa: '/əˈbrɪdʒ/', pos: 'Verb', meaning: 'To make a book or text shorter.', bangla: 'সংক্ষিপ্ত করা।', synonyms: ['Shorten', 'condense', 'abbreviate'], antonyms: ['Expand', 'lengthen', 'extend'], example: 'I had to abridge my long essay.', banglaExample: 'আমাকে আমার লম্বা রচনাটি সংক্ষিপ্ত করতে হয়েছিল।' },
+          { id: 'd1-02', word: 'Abstemious', ipa: '/əbˈstiːmiəs/', pos: 'Adjective', meaning: 'Not eating or drinking too much.', bangla: 'সংযমী।', synonyms: ['Temperate', 'restrained', 'moderate'], antonyms: ['Indulgent', 'greedy', 'gluttonous'], example: 'My abstemious uncle never overeats.', banglaExample: 'আমার সংযমী চাচা কখনো বেশি খান না।' },
+          { id: 'd1-03', word: 'Abstract', ipa: '/ˈæbstrækt/', pos: 'Noun', meaning: 'A short summary of a paper or book.', bangla: 'সারমর্ম।', synonyms: ['Summary', 'synopsis', 'outline'], antonyms: ['No direct antonym'], example: 'Read the abstract before the full paper.', banglaExample: 'পুরো গবেষণাপত্রের আগে সারমর্মটি পড়ো।' },
+          { id: 'd1-04', word: 'Abstruse', ipa: '/əbˈstruːs/', pos: 'Adjective', meaning: 'Very difficult to understand.', bangla: 'দুর্বোধ্য।', synonyms: ['Obscure', 'complex', 'esoteric'], antonyms: ['Simple', 'clear', 'straightforward'], example: 'The lecture was too abstruse for me.', banglaExample: 'লেকচারটি আমার কাছে খুব দুর্বোধ্য ছিল।' },
+          { id: 'd1-05', word: 'Accessible', ipa: '/əkˈsesəbl/', pos: 'Adjective', meaning: 'Easy to reach or enter.', bangla: 'প্রবেশযোগ্য।', synonyms: ['Reachable', 'approachable', 'available'], antonyms: ['Inaccessible', 'unreachable', 'restricted'], example: 'The library is accessible to all students.', banglaExample: 'গ্রন্থাগারটি সব শিক্ষার্থীর জন্য প্রবেশযোগ্য।' },
+          { id: 'd1-06', word: 'Acclaim', ipa: '/əˈkleɪm/', pos: 'Verb', meaning: 'To praise publicly.', bangla: 'প্রশংসা করা।', synonyms: ['Praise', 'applaud', 'commend'], antonyms: ['Criticize', 'condemn', 'denounce'], example: 'People acclaim her new novel.', banglaExample: 'মানুষ তার নতুন উপন্যাসের প্রশংসা করে।' },
+          { id: 'd1-07', word: 'Acknowledge', ipa: '/əkˈnɒlɪdʒ/', pos: 'Verb', meaning: 'To accept that something is true.', bangla: 'স্বীকার করা।', synonyms: ['Admit', 'recognize', 'accept'], antonyms: ['Deny', 'reject', 'ignore'], example: 'He did not acknowledge his mistake.', banglaExample: 'সে তার ভুল স্বীকার করেনি।' },
+          { id: 'd1-08', word: 'Adulation', ipa: '/ˌædjuˈleɪʃn/', pos: 'Noun', meaning: 'Too much praise or admiration.', bangla: 'অতিরিক্ত প্রশংসা।', synonyms: ['Flattery', 'worship', 'excessive praise'], antonyms: ['Criticism', 'scorn', 'condemnation'], example: 'The singer enjoys the adulation of fans.', banglaExample: 'গায়কটি ভক্তদের অতিরিক্ত প্রশংসা উপভোগ করেন।' },
+          { id: 'd1-09', word: 'Adversary', ipa: '/ˈædvəsəri/', pos: 'Noun', meaning: 'An enemy or opponent.', bangla: 'শত্রু; প্রতিপক্ষ।', synonyms: ['Opponent', 'rival', 'enemy'], antonyms: ['Ally', 'friend', 'supporter'], example: 'He defeated his old adversary at chess.', banglaExample: 'সে দাবায় তার পুরোনো প্রতিপক্ষকে হারাল।' },
+          { id: 'd1-10', word: 'Adversity', ipa: '/ədˈvɜːsəti/', pos: 'Noun', meaning: 'A difficult or unlucky situation.', bangla: 'বিপদ; প্রতিকূলতা।', synonyms: ['Hardship', 'misfortune', 'difficulty'], antonyms: ['Prosperity', 'fortune', 'success'], example: 'True friends stay with you in adversity.', banglaExample: 'প্রকৃত বন্ধুরা বিপদে পাশে থাকে।' },
+          { id: 'd1-11', word: 'Advocate', ipa: '/ˈædvəkeɪt/', pos: 'Verb', meaning: 'To publicly support something.', bangla: 'সমর্থন করা।', synonyms: ['Support', 'promote', 'endorse'], antonyms: ['Oppose', 'discourage', 'reject'], example: 'Doctors advocate regular exercise.', banglaExample: 'ডাক্তাররা নিয়মিত ব্যায়াম সমর্থন করেন।' },
+          { id: 'd1-12', word: 'Aesthetic', ipa: '/iːsˈθetɪk/', pos: 'Adjective', meaning: 'Concerned with beauty.', bangla: 'শৈল্পিক; নান্দনিক।', synonyms: ['Artistic', 'tasteful', 'pleasing'], antonyms: ['Unattractive', 'ugly', 'tasteless'], example: 'The café has an aesthetic design.', banglaExample: 'ক্যাফেটির নকশা নান্দনিক।' },
+          { id: 'd1-13', word: 'Affable', ipa: '/ˈæfəbl/', pos: 'Adjective', meaning: 'Friendly and easy to talk to.', bangla: 'বন্ধুত্বপূর্ণ।', synonyms: ['Friendly', 'amiable', 'genial'], antonyms: ['Unfriendly', 'aloof', 'hostile'], example: 'Our affable teacher talks to everyone.', banglaExample: 'আমাদের বন্ধুত্বপূর্ণ শিক্ষক সবার সাথে কথা বলেন।' },
+          { id: 'd1-14', word: 'Affirmation', ipa: '/ˌæfəˈmeɪʃn/', pos: 'Noun', meaning: 'A statement that something is true.', bangla: 'ঘোষণা; সম্মতি।', synonyms: ['Confirmation', 'declaration', 'assertion'], antonyms: ['Denial', 'refusal', 'contradiction'], example: 'She nodded in affirmation.', banglaExample: 'সে সম্মতিতে মাথা নাড়ল।' },
+          { id: 'd1-15', word: 'Alleviate', ipa: '/əˈliːvieɪt/', pos: 'Verb', meaning: 'To make pain or a problem less severe.', bangla: 'উপশম করা।', synonyms: ['Relieve', 'ease', 'lessen'], antonyms: ['Worsen', 'aggravate', 'intensify'], example: 'This medicine will alleviate your pain.', banglaExample: 'এই ওষুধটি তোমার ব্যথা উপশম করবে।' },
+          { id: 'd1-16', word: 'Aloof', ipa: '/əˈluːf/', pos: 'Adjective', meaning: 'Staying away; not friendly.', bangla: 'বিচ্ছিন্ন।', synonyms: ['Distant', 'detached', 'reserved'], antonyms: ['Friendly', 'warm', 'approachable'], example: 'He stayed aloof from the group.', banglaExample: 'সে দল থেকে বিচ্ছিন্ন রইল।' },
+          { id: 'd1-17', word: 'Altruistic', ipa: '/ˌæltruˈɪstɪk/', pos: 'Adjective', meaning: 'Caring about others more than yourself.', bangla: 'পরোপকারী।', synonyms: ['Selfless', 'charitable', 'benevolent'], antonyms: ['Selfish', 'egoistic', 'greedy'], example: 'Donating blood is an altruistic act.', banglaExample: 'রক্তদান একটি পরোপকারী কাজ।' },
+          { id: 'd1-18', word: 'Ambiguous', ipa: '/æmˈbɪɡjuəs/', pos: 'Adjective', meaning: 'Having more than one possible meaning.', bangla: 'অস্পষ্ট; দ্ব্যর্থক।', synonyms: ['Unclear', 'vague', 'equivocal'], antonyms: ['Clear', 'explicit', 'unambiguous'], example: 'His answer was ambiguous.', banglaExample: 'তার উত্তরটি অস্পষ্ট ছিল।' },
+          { id: 'd1-19', word: 'Ambivalence', ipa: '/æmˈbɪvələns/', pos: 'Noun', meaning: 'Having two opposite feelings.', bangla: 'দ্বিধা।', synonyms: ['Uncertainty', 'indecision', 'conflict'], antonyms: ['Certainty', 'decisiveness', 'clarity'], example: 'She felt ambivalence about leaving home.', banglaExample: 'বাড়ি ছাড়া নিয়ে সে দ্বিধায় ছিল।' },
+          { id: 'd1-20', word: 'Analogous', ipa: '/əˈnæləɡəs/', pos: 'Adjective', meaning: 'Similar in some way.', bangla: 'সদৃশ।', synonyms: ['Similar', 'comparable', 'equivalent'], antonyms: ['Dissimilar', 'different', 'unlike'], example: 'The heart is analogous to a pump.', banglaExample: 'হৃৎপিণ্ড একটি পাম্পের সদৃশ।' },
+          { id: 'd1-21', word: 'Anarchist', ipa: '/ˈænəkɪst/', pos: 'Noun', meaning: 'A person who wants no government.', bangla: 'অরাজকতাবাদী।', synonyms: ['Rebel', 'revolutionary', 'nihilist'], antonyms: ['No direct antonym'], example: 'The anarchist rejected all governments.', banglaExample: 'অরাজকতাবাদী লোকটি সব সরকারকে প্রত্যাখ্যান করল।' },
+          { id: 'd1-22', word: 'Anecdote', ipa: '/ˈænɪkdəʊt/', pos: 'Noun', meaning: 'A short, interesting true story.', bangla: 'গল্প।', synonyms: ['Story', 'tale', 'narrative'], antonyms: ['No direct antonym'], example: 'Grandpa told a funny anecdote.', banglaExample: 'দাদু একটি মজার গল্প বললেন।' },
+          { id: 'd1-23', word: 'Animosity', ipa: '/ˌænɪˈmɒsəti/', pos: 'Noun', meaning: 'Strong dislike or hatred.', bangla: 'শত্রুতা।', synonyms: ['Hostility', 'hatred', 'resentment'], antonyms: ['Goodwill', 'friendliness', 'affection'], example: 'There is no animosity between the teams.', banglaExample: 'দল দুটির মধ্যে কোনো শত্রুতা নেই।' },
+          { id: 'd1-24', word: 'Antagonism', ipa: '/ænˈtæɡənɪzəm/', pos: 'Noun', meaning: 'Active opposition or hostility.', bangla: 'বিরোধ।', synonyms: ['Hostility', 'opposition', 'conflict'], antonyms: ['Harmony', 'cooperation', 'friendship'], example: 'Their antagonism began over a small issue.', banglaExample: 'ছোট একটি বিষয় নিয়ে তাদের বিরোধ শুরু হয়।' },
+          { id: 'd1-25', word: 'Antidote', ipa: '/ˈæntidəʊt/', pos: 'Noun', meaning: 'A medicine that stops a poison.', bangla: 'প্রতিষেধক।', synonyms: ['Remedy', 'cure', 'countermeasure'], antonyms: ['Poison', 'toxin', 'venom'], example: 'The doctor gave an antidote for the venom.', banglaExample: 'ডাক্তার বিষের প্রতিষেধক দিলেন।' },
+        ]
+      },
+      {
+        id: 'day-02', title: 'Day 02', subtitle: 'Core Admission Vocabulary (Antiquated–Brevity)', published: true, order: 2,
+        words: [
+          { id: 'd2-26', word: 'Antiquated', ipa: '/ˈæntɪkweɪtɪd/', pos: 'Adjective', meaning: 'Old-fashioned; out of date.', bangla: 'পুরোনো; সেকেলে।', synonyms: ['Outdated', 'obsolete', 'old-fashioned'], antonyms: ['Modern', 'contemporary', 'current'], example: 'They still use an antiquated radio.', banglaExample: 'তারা এখনো একটি সেকেলে রেডিও ব্যবহার করে।' },
+          { id: 'd2-27', word: 'Apathy', ipa: '/ˈæpəθi/', pos: 'Noun', meaning: 'Lack of interest or concern.', bangla: 'উদাসীনতা।', synonyms: ['Indifference', 'unconcern', 'lethargy'], antonyms: ['Interest', 'enthusiasm', 'passion'], example: 'Voter apathy was high this year.', banglaExample: 'এ বছর ভোটারদের উদাসীনতা বেশি ছিল।' },
+          { id: 'd2-28', word: 'Appease', ipa: '/əˈpiːz/', pos: 'Verb', meaning: 'To calm someone by giving what they want.', bangla: 'শান্ত করা।', synonyms: ['Pacify', 'soothe', 'placate'], antonyms: ['Provoke', 'anger', 'irritate'], example: 'He bought chocolate to appease her.', banglaExample: 'তাকে শান্ত করতে সে চকলেট কিনল।' },
+          { id: 'd2-29', word: 'Apprehension', ipa: '/ˌæprɪˈhenʃn/', pos: 'Noun', meaning: 'Fear that something bad may happen.', bangla: 'আশঙ্কা।', synonyms: ['Anxiety', 'worry', 'dread'], antonyms: ['Confidence', 'calm', 'assurance'], example: 'I felt apprehension before the exam.', banglaExample: 'পরীক্ষার আগে আমার আশঙ্কা হচ্ছিল।' },
+          { id: 'd2-30', word: 'Arbitrary', ipa: '/ˈɑːbɪtrəri/', pos: 'Adjective', meaning: 'Based on whim, not on reason.', bangla: 'খেয়ালি।', synonyms: ['Random', 'capricious', 'whimsical'], antonyms: ['Logical', 'rational', 'reasoned'], example: 'The referee made an arbitrary decision.', banglaExample: 'রেফারি একটি খেয়ালি সিদ্ধান্ত দিলেন।' },
+          { id: 'd2-31', word: 'Archaic', ipa: '/ɑːˈkeɪɪk/', pos: 'Adjective', meaning: 'Very old; no longer used.', bangla: 'প্রাচীন।', synonyms: ['Ancient', 'obsolete', 'antiquated'], antonyms: ['Modern', 'new', 'current'], example: '"Thou" is an archaic word.', banglaExample: '"Thou" একটি প্রাচীন শব্দ।' },
+          { id: 'd2-32', word: 'Arrogance', ipa: '/ˈærəɡəns/', pos: 'Noun', meaning: 'Feeling better than others.', bangla: 'অহংকার।', synonyms: ['Pride', 'conceit', 'haughtiness'], antonyms: ['Humility', 'modesty', 'meekness'], example: 'His arrogance lost him many friends.', banglaExample: 'অহংকারের কারণে সে অনেক বন্ধু হারাল।' },
+          { id: 'd2-33', word: 'Articulate', ipa: '/ɑːˈtɪkjuleɪt/', pos: 'Verb', meaning: 'To express ideas clearly.', bangla: 'স্পষ্টভাবে বলা।', synonyms: ['Express', 'enunciate', 'communicate'], antonyms: ['Mumble', 'slur', 'obscure'], example: 'She can articulate her ideas well.', banglaExample: 'সে তার ভাবনা স্পষ্টভাবে বলতে পারে।' },
+          { id: 'd2-34', word: 'Artifact', ipa: '/ˈɑːtɪfækt/', pos: 'Noun', meaning: 'An old object of historical interest.', bangla: 'পুরাতাত্ত্বিক নিদর্শন।', synonyms: ['Relic', 'antique', 'heirloom'], antonyms: ['No direct antonym'], example: 'The museum displays ancient artifacts.', banglaExample: 'জাদুঘরে প্রাচীন নিদর্শন প্রদর্শিত হয়।' },
+          { id: 'd2-35', word: 'Artisan', ipa: '/ˌɑːtɪˈzæn/', pos: 'Noun', meaning: 'A skilled maker of things by hand.', bangla: 'কারিগর।', synonyms: ['Craftsman', 'maker', 'smith'], antonyms: ['No direct antonym'], example: 'The artisan made a clay pot.', banglaExample: 'কারিগরটি একটি মাটির হাঁড়ি বানাল।' },
+          { id: 'd2-36', word: 'Ascendancy', ipa: '/əˈsendənsi/', pos: 'Noun', meaning: 'A position of power over others.', bangla: 'প্রাধান্য।', synonyms: ['Dominance', 'supremacy', 'control'], antonyms: ['Subordination', 'decline', 'weakness'], example: 'The team gained ascendancy in the game.', banglaExample: 'দলটি খেলায় প্রাধান্য পেল।' },
+          { id: 'd2-37', word: 'Ascetic', ipa: '/əˈsetɪk/', pos: 'Noun', meaning: 'A person who gives up all comforts.', bangla: 'সন্ন্যাসী।', synonyms: ['Monk', 'hermit', 'recluse'], antonyms: ['Hedonist', 'sybarite'], example: 'The ascetic lived in a small cave.', banglaExample: 'সন্ন্যাসী একটি ছোট গুহায় থাকতেন।' },
+          { id: 'd2-38', word: 'Aspire', ipa: '/əˈspaɪə/', pos: 'Verb', meaning: 'To strongly hope to achieve something.', bangla: 'আকাঙ্ক্ষা করা।', synonyms: ['Aim', 'strive', 'yearn'], antonyms: ['No direct antonym'], example: 'I aspire to become a doctor.', banglaExample: 'আমি ডাক্তার হওয়ার আকাঙ্ক্ষা করি।' },
+          { id: 'd2-39', word: 'Astute', ipa: '/əˈstjuːt/', pos: 'Adjective', meaning: 'Clever and quick to understand.', bangla: 'বিচক্ষণ।', synonyms: ['Shrewd', 'perceptive', 'clever'], antonyms: ['Foolish', 'naive', 'dull'], example: 'She is an astute businesswoman.', banglaExample: 'তিনি একজন বিচক্ষণ ব্যবসায়ী।' },
+          { id: 'd2-40', word: 'Attribute', ipa: '/əˈtrɪbjuːt/', pos: 'Verb', meaning: 'To say something is caused by.', bangla: 'আরোপ করা।', synonyms: ['Credit', 'ascribe', 'assign'], antonyms: ['Disconnect', 'dissociate'], example: 'He attributes his success to hard work.', banglaExample: 'সে তার সাফল্যের কৃতিত্ব পরিশ্রমকে দেয়।' },
+          { id: 'd2-41', word: 'Augment', ipa: '/ɔːɡˈment/', pos: 'Verb', meaning: 'To increase the size or amount.', bangla: 'বৃদ্ধি করা।', synonyms: ['Increase', 'expand', 'boost'], antonyms: ['Decrease', 'reduce', 'diminish'], example: 'He tutors to augment his income.', banglaExample: 'আয় বাড়াতে সে টিউশনি করে।' },
+          { id: 'd2-42', word: 'Austere', ipa: '/ɒˈstɪə/', pos: 'Adjective', meaning: 'Strict; without comforts.', bangla: 'কঠোর; সাদাসিধে।', synonyms: ['Strict', 'plain', 'severe'], antonyms: ['Luxurious', 'ornate', 'lenient'], example: 'The monk lives an austere life.', banglaExample: 'সন্ন্যাসী সাদাসিধে জীবনযাপন করেন।' },
+          { id: 'd2-43', word: 'Authoritarian', ipa: '/ɔːˌθɒrɪˈteəriən/', pos: 'Adjective', meaning: 'Demanding total obedience.', bangla: 'কর্তৃত্ববাদী।', synonyms: ['Strict', 'autocratic', 'dictatorial'], antonyms: ['Democratic', 'lenient', 'permissive'], example: 'His boss is very authoritarian.', banglaExample: 'তার বস খুব কর্তৃত্ববাদী।' },
+          { id: 'd2-44', word: 'Autonomous', ipa: '/ɔːˈtɒnəməs/', pos: 'Adjective', meaning: 'Self-governing; independent.', bangla: 'স্বায়ত্তশাসিত।', synonyms: ['Independent', 'self-governing', 'sovereign'], antonyms: ['Dependent', 'controlled', 'subordinate'], example: 'The university is an autonomous body.', banglaExample: 'বিশ্ববিদ্যালয়টি একটি স্বায়ত্তশাসিত প্রতিষ্ঠান।' },
+          { id: 'd2-45', word: 'Aversion', ipa: '/əˈvɜːʃn/', pos: 'Noun', meaning: 'A strong dislike.', bangla: 'ঘৃণা; বিতৃষ্ণা।', synonyms: ['Dislike', 'hatred', 'distaste'], antonyms: ['Liking', 'fondness', 'preference'], example: 'I have an aversion to bitter gourd.', banglaExample: 'করলার প্রতি আমার বিতৃষ্ণা আছে।' },
+          { id: 'd2-46', word: 'Belie', ipa: '/bɪˈlaɪ/', pos: 'Verb', meaning: 'To give a false impression of.', bangla: 'মিথ্যা প্রমাণ করা; আড়াল করা।', synonyms: ['Contradict', 'mask', 'misrepresent'], antonyms: ['Confirm', 'reveal', 'support'], example: 'His smile belied his anger.', banglaExample: 'তার হাসি তার রাগকে আড়াল করেছিল।' },
+          { id: 'd2-47', word: 'Benevolent', ipa: '/bəˈnevələnt/', pos: 'Adjective', meaning: 'Kind and helpful.', bangla: 'দয়ালু।', synonyms: ['Kind', 'generous', 'compassionate'], antonyms: ['Cruel', 'malevolent', 'unkind'], example: 'A benevolent man paid her fees.', banglaExample: 'এক দয়ালু ব্যক্তি তার বেতন দিলেন।' },
+          { id: 'd2-48', word: 'Bolster', ipa: '/ˈbəʊlstə/', pos: 'Verb', meaning: 'To support or make stronger.', bangla: 'শক্তিশালী করা।', synonyms: ['Strengthen', 'support', 'reinforce'], antonyms: ['Weaken', 'undermine', 'hinder'], example: 'Good marks bolster your confidence.', banglaExample: 'ভালো নম্বর আত্মবিশ্বাস শক্তিশালী করে।' },
+          { id: 'd2-49', word: 'Braggart', ipa: '/ˈbræɡət/', pos: 'Noun', meaning: 'A person who boasts a lot.', bangla: 'আত্মপ্রচারক।', synonyms: ['Boaster', 'show-off', 'egotist'], antonyms: ['No direct antonym'], example: 'Nobody likes a braggart.', banglaExample: 'আত্মপ্রচারককে কেউ পছন্দ করে না।' },
+          { id: 'd2-50', word: 'Brevity', ipa: '/ˈbrevəti/', pos: 'Noun', meaning: 'Using few words; shortness.', bangla: 'সংক্ষিপ্ততা।', synonyms: ['Conciseness', 'shortness', 'terseness'], antonyms: ['Verbosity', 'lengthiness', 'wordiness'], example: 'Brevity makes a speech better.', banglaExample: 'সংক্ষিপ্ততা বক্তৃতাকে ভালো করে।' },
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'varsity_vocab_db_v2';
+    const SESSION_KEY = 'varsity_vocab_session_uid';
+    const INVITE_KEY = 'vv_invite_code';
+
+    let isFirebaseLive = false;
+    let fbAuth = null;
+    let fbDb = null;
+
+    function captureInviteFromUrl() {
+      try {
+        const code = new URLSearchParams(window.location.search).get('invite');
+        if (code && code.trim()) sessionStorage.setItem(INVITE_KEY, code.trim().toUpperCase());
+      } catch {}
+    }
+    function getActiveInviteCode() {
+      return (sessionStorage.getItem(INVITE_KEY) || '').trim().toUpperCase();
+    }
+    function isInviteAuthorized() {
+      const valid = (state.db.inviteCode || window.DEFAULT_INVITE_CODE || 'VARSITY2026').toUpperCase();
+      return Boolean(getActiveInviteCode() && getActiveInviteCode() === valid);
+    }
+    function getInviteLink() {
+      const code = encodeURIComponent((state.db.inviteCode || window.DEFAULT_INVITE_CODE || 'VARSITY2026').toUpperCase());
+      return window.location.origin + window.location.pathname + '?invite=' + code;
+    }
+
+    function defaultProgress() {
+      const today = new Date().toISOString().slice(0, 10);
+      return { learnedWordIds: [], knownWordIds: [], needsRevisionIds: [], flashcardReviewedCount: 0, quizHistory: [], streak: 1, lastActiveDate: today, activityByDate: { [today]: 1 } };
+    }
+
+    function seedDB() {
+      const today = new Date().toISOString().slice(0, 10);
+      const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      return {
+        inviteCode: window.DEFAULT_INVITE_CODE || 'VARSITY2026',
+        sets: JSON.parse(JSON.stringify(SEED_SETS)),
+        users: {
+          'uid-admin': { uid: 'uid-admin', displayName: 'Group Admin', email: 'admin@varsityvocab.local', password: 'admin123', role: 'admin', joinedAt: '2026-12-20' },
+          'uid-member': { uid: 'uid-member', displayName: 'Tasnim Rahman', email: 'member@varsityvocab.local', password: 'member123', role: 'member', joinedAt: '2026-12-21' }
+        },
+        progress: {
+          'uid-admin': { learnedWordIds: SEED_SETS[0].words.map(w => w.id), knownWordIds: ['d1-01','d1-02','d1-03'], needsRevisionIds: ['d1-04'], flashcardReviewedCount: 14, quizHistory: [{ id: 'q1', date: today, scope: 'Day 01', total: 5, correct: 5, incorrect: 0, score: 100, missedWords: [] }], streak: 4, lastActiveDate: today, activityByDate: { [y]: 7, [today]: 10 } },
+          'uid-member': { learnedWordIds: SEED_SETS[0].words.slice(0, 14).map(w => w.id), knownWordIds: ['d1-01','d1-02'], needsRevisionIds: ['d1-04'], flashcardReviewedCount: 8, quizHistory: [{ id: 'q2', date: today, scope: 'Day 01', total: 5, correct: 4, incorrect: 1, score: 80, missedWords: ['Abstruse'] }], streak: 2, lastActiveDate: today, activityByDate: { [y]: 4, [today]: 6 } }
+        }
+      };
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) { const d = seedDB(); localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); return d; }
+        return JSON.parse(raw);
+      } catch {
+        const d = seedDB(); localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); return d;
+      }
+    }
+    function saveDB() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.db)); }
+
+    function initFirebase() {
+      const c = window.FIREBASE_CONFIG;
+      if (!c || !c.apiKey || !c.projectId) return;
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(c);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        isFirebaseLive = true;
+      } catch { isFirebaseLive = false; }
+    }
+
+    const state = {
+      db: loadDB(),
+      currentUser: null,
+      view: 'dashboard',
+      authTab: 'login',
+      learnSetId: 'day-01',
+      learnIndex: 0,
+      learnDir: 'next',
+      learnDrawerOpen: false,
+      fcScope: 'day-01',
+      fcMode: 'word-meaning',
+      fcDeck: [],
+      fcIndex: 0,
+      fcFlipped: false,
+      fcStats: { reviewed: 0, known: 0, revision: 0, done: false },
+      quizScope: 'day-01',
+      quizCount: 5,
+      quizType: 'mixed',
+      quizActive: false,
+      quizQuestions: [],
+      quizIndex: 0,
+      quizSelected: null,
+      quizAnswered: false,
+      quizResults: [],
+      quizDone: false,
+      matchState: { leftSelected: null, matchedIds: [] },
+      adminTab: 'days',
+      adminEditSetId: 'day-01'
+    };
+
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function getInitials(name) {
+      return (name || 'U').trim().split(/\s+/).slice(0,2).map(x => x[0].toUpperCase()).join('');
+    }
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    }
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'error' ? 'bg-[#7A3E3A] text-white' : type === 'info' ? 'bg-surface text-ink border border-line' : 'bg-forest text-white';
+      el.className = 'pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-fade ' + cls;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2800);
+    }
+    function showConfirm(title, message, onOk) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      const hide = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+      const ok = document.getElementById('confirm-ok-btn');
+      const cancel = document.getElementById('confirm-cancel-btn');
+      const okClone = ok.cloneNode(true); const cancelClone = cancel.cloneNode(true);
+      ok.replaceWith(okClone); cancel.replaceWith(cancelClone);
+      cancelClone.addEventListener('click', hide);
+      okClone.addEventListener('click', () => { hide(); onOk(); });
+    }
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('Copied!'); } catch { showToast('Copy manually.', 'info'); }
+      ta.remove();
+    }
+    function speakWord(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    }
+
+    function getPublishedSets() { return state.db.sets.filter(s => s.published).sort((a,b) => (a.order||99) - (b.order||99)); }
+    function getAllWords() { return getPublishedSets().flatMap(s => (s.words || []).map(w => ({ ...w, setId: s.id, setTitle: s.title }))); }
+    function getProgress(uid) { if (!state.db.progress[uid]) state.db.progress[uid] = defaultProgress(); return state.db.progress[uid]; }
+    function touchActivity(uid) {
+      const p = getProgress(uid);
+      const today = new Date().toISOString().slice(0,10);
+      if (p.lastActiveDate !== today) {
+        const y = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+        p.streak = p.lastActiveDate === y ? (p.streak||0) + 1 : 1;
+        p.lastActiveDate = today;
+      }
+      p.activityByDate[today] = (p.activityByDate[today] || 0) + 1;
+      saveDB();
+      if (isFirebaseLive && fbDb && fbAuth?.currentUser?.uid === uid) {
+        fbDb.collection('progress').doc(uid).set(p, { merge: true }).catch(() => {});
+      }
+    }
+    function persistSets() {
+      saveDB();
+      if (isFirebaseLive && fbDb && fbAuth?.currentUser) {
+        state.db.sets.forEach(s => fbDb.collection('sets').doc(s.id).set(s).catch(() => {}));
+      }
+    }
+    function getSetCompletion(setObj, prog) {
+      const words = setObj.words || [];
+      if (!words.length) return { learned: 0, total: 0, pct: 0, status: 'Not Started' };
+      const setIds = new Set(prog.learnedWordIds || []);
+      const learned = words.filter(w => setIds.has(w.id)).length;
+      const pct = Math.round((learned / words.length) * 100);
+      return { learned, total: words.length, pct, status: learned === 0 ? 'Not Started' : learned >= words.length ? 'Completed' : 'In Progress' };
+    }
+    function getMemberStats(uid) {
+      const prog = getProgress(uid);
+      const sets = getPublishedSets();
+      const words = getAllWords();
+      const ids = new Set(words.map(w => w.id));
+      const learnedCount = (prog.learnedWordIds || []).filter(id => ids.has(id)).length;
+      const setsCompleted = sets.filter(s => getSetCompletion(s, prog).status === 'Completed').length;
+      const pct = words.length ? Math.round((learnedCount / words.length) * 100) : 0;
+      return { learnedCount, totalWords: words.length, setsCompleted, totalSets: sets.length, pct, streak: prog.streak || 1, knownCount: (prog.knownWordIds||[]).length, revisionCount: (prog.needsRevisionIds||[]).length, flashcardReviewedCount: prog.flashcardReviewedCount || 0 };
+    }
+
+    async function syncFirebase(uid, fallbackName, role='member') {
+      if (!isFirebaseLive || !fbDb) return;
+      try {
+        const setsSnap = await fbDb.collection('sets').get();
+        if (!setsSnap.empty) state.db.sets = setsSnap.docs.map(d => d.data()).sort((a,b)=>(a.order||99)-(b.order||99));
+        const usersSnap = await fbDb.collection('users').get();
+        usersSnap.forEach(d => { state.db.users[d.id] = { uid: d.id, ...d.data() }; });
+        const progSnap = await fbDb.collection('progress').get();
+        progSnap.forEach(d => { state.db.progress[d.id] = { ...defaultProgress(), ...d.data() }; });
+        if (!state.db.users[uid]) {
+          state.db.users[uid] = { uid, displayName: fallbackName || 'Member', role, joinedAt: new Date().toISOString().slice(0,10) };
+          await fbDb.collection('users').doc(uid).set(state.db.users[uid], { merge: true });
+        }
+        if (!state.db.progress[uid]) {
+          state.db.progress[uid] = defaultProgress();
+          await fbDb.collection('progress').doc(uid).set(state.db.progress[uid], { merge: true });
+        }
+        saveDB();
+      } catch {}
+    }
+
+    async function loginUser(email, password) {
+      const clean = (email || '').trim().toLowerCase();
+      if (isFirebaseLive && fbAuth) {
+        try {
+          const cred = await fbAuth.signInWithEmailAndPassword(clean, password);
+          const uid = cred.user.uid;
+          await syncFirebase(uid, cred.user.displayName || clean.split('@')[0]);
+          state.currentUser = state.db.users[uid] || { uid, displayName: clean.split('@')[0], role: 'member' };
+          localStorage.setItem(SESSION_KEY, uid);
+          state.view = 'dashboard';
+          showToast('Welcome back, ' + state.currentUser.displayName + '!');
+          render(); return;
+        } catch (e) { showToast(e.message || 'Sign-in failed.', 'error'); return; }
+      }
+      const user = Object.values(state.db.users).find(u => u.email.toLowerCase() === clean);
+      if (!user || user.password !== password) { showToast('Invalid email or password.', 'error'); return; }
+      state.currentUser = user;
+      localStorage.setItem(SESSION_KEY, user.uid);
+      state.view = 'dashboard';
+      showToast('Welcome back, ' + user.displayName + '!');
+      render();
+    }
+
+    async function registerUser(displayName, email, password) {
+      if (!isInviteAuthorized()) { showToast('Invitation link required to join.', 'error'); return; }
+      const name = (displayName || '').trim();
+      const clean = (email || '').trim().toLowerCase();
+      if (!name || !clean || password.length < 6) { showToast('Enter name, email, and 6+ char password.', 'error'); return; }
+      if (isFirebaseLive && fbAuth) {
+        try {
+          const cred = await fbAuth.createUserWithEmailAndPassword(clean, password);
+          const uid = cred.user.uid;
+          await cred.user.updateProfile({ displayName: name });
+          await syncFirebase(uid, name, 'member');
+          state.currentUser = state.db.users[uid];
+          localStorage.setItem(SESSION_KEY, uid);
+          state.view = 'dashboard';
+          showToast('Joined VARSITY VOCAB, ' + name + '!');
+          render(); return;
+        } catch (e) { showToast(e.message || 'Registration failed.', 'error'); return; }
+      }
+      if (Object.values(state.db.users).some(u => u.email.toLowerCase() === clean)) { showToast('Email already registered.', 'error'); return; }
+      const uid = 'uid-' + Date.now();
+      state.db.users[uid] = { uid, displayName: name, email: clean, password, role: 'member', joinedAt: new Date().toISOString().slice(0,10) };
+      state.db.progress[uid] = defaultProgress();
+      saveDB();
+      state.currentUser = state.db.users[uid];
+      localStorage.setItem(SESSION_KEY, uid);
+      state.view = 'dashboard';
+      showToast('Joined VARSITY VOCAB, ' + name + '!');
+      render();
+    }
+
+    function logout() {
+      if (isFirebaseLive && fbAuth) fbAuth.signOut().catch(() => {});
+      state.currentUser = null;
+      localStorage.removeItem(SESSION_KEY);
+      render();
+    }
+
+    function renderAuth() {
+      const invited = isInviteAuthorized();
+      const code = getActiveInviteCode();
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 bg-cream">
+          <div class="w-full max-w-md">
+            <div class="text-center mb-6">
+              <div class="inline-flex w-14 h-14 rounded-2xl bg-forest text-cream items-center justify-center shadow-sm mb-3">
+                <i data-lucide="book-open-check" class="w-7 h-7"></i>
+              </div>
+              <h1 class="text-3xl font-extrabold text-forest">VARSITY VOCAB</h1>
+              <p class="text-sm text-muted mt-1">Invite-Only University Admission Vocabulary Hub</p>
+              <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${isFirebaseLive ? 'bg-sage/15 text-forest border-sage/40' : 'bg-blush-soft text-brown border-blush'}">
+                <span class="w-2 h-2 rounded-full ${isFirebaseLive ? 'bg-sage' : 'bg-brown'}"></span>
+                ${isFirebaseLive ? 'Live Firebase Sync' : 'Local / Demo Mode'}
+              </div>
+            </div>
+            <div class="bg-surface border border-line rounded-2xl p-6 shadow-xs animate-fade">
+              <div class="flex rounded-xl bg-cream p-1 mb-5 border border-line">
+                <button onclick="state.authTab='login';render()" class="flex-1 py-2 text-sm font-semibold rounded-lg ${state.authTab==='login'?'bg-surface text-forest shadow-xs':'text-muted'}">Sign In</button>
+                <button onclick="state.authTab='register';render()" class="flex-1 py-2 text-sm font-semibold rounded-lg ${state.authTab==='register'?'bg-surface text-forest shadow-xs':'text-muted'}">Join Group</button>
+              </div>
+              ${state.authTab === 'login' ? `
+                <form onsubmit="event.preventDefault();loginUser(this.email.value,this.password.value)" class="space-y-4">
+                  <input name="email" type="email" required placeholder="Email address" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+                  <input name="password" type="password" required placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+                  <button class="w-full py-2.5 rounded-xl bg-forest text-white font-semibold text-sm hover:bg-forest-dark">Sign In</button>
+                </form>
+              ` : invited ? `
+                <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-sage/15 border border-sage/40 text-forest text-xs font-medium">Invite verified: <strong>${escapeHtml(code)}</strong></div>
+                <form onsubmit="event.preventDefault();registerUser(this.displayName.value,this.email.value,this.password.value)" class="space-y-3.5">
+                  <input name="displayName" required placeholder="Display name" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+                  <input name="email" type="email" required placeholder="Email (private — never shown)" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+                  <input name="password" type="password" required minlength="6" placeholder="Password (6+ chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+                  <button class="w-full py-2.5 rounded-xl bg-forest text-white font-semibold text-sm hover:bg-forest-dark">Create Account & Join</button>
+                </form>
+              ` : `
+                <div class="rounded-xl bg-blush-soft border border-blush p-5 text-center space-y-2">
+                  <p class="font-bold text-brown">Invitation link required</p>
+                  <p class="text-xs text-muted">New registrations require the coordinator's invite link. Existing members and admin can Sign In.</p>
+                </div>
+              `}
+              ${!isFirebaseLive ? `
+                <div class="mt-5 pt-4 border-t border-line grid grid-cols-2 gap-2">
+                  <button onclick="loginUser('member@varsityvocab.local','member123')" class="py-2 rounded-xl border border-sage/40 bg-sage/10 text-forest text-xs font-semibold">Demo Member</button>
+                  <button onclick="loginUser('admin@varsityvocab.local','admin123')" class="py-2 rounded-xl border border-blush bg-blush-soft text-brown text-xs font-semibold">Demo Admin</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function navigate(v) { state.view = v; if (v === 'flashcards' && !state.fcDeck.length) buildDeck(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function openSet(id) { state.learnSetId = id; state.learnIndex = 0; state.learnDir = 'next'; state.view = 'learn'; render(); }
+    function stepLearn(delta) {
+      const s = getPublishedSets().find(x => x.id === state.learnSetId);
+      if (!s) return;
+      const next = state.learnIndex + delta;
+      if (next < 0 || next >= s.words.length) return;
+      state.learnDir = delta > 0 ? 'next' : 'prev';
+      state.learnIndex = next;
+      render();
+    }
+    function toggleLearned(wordId) {
+      const uid = state.currentUser.uid;
+      const p = getProgress(uid);
+      const i = p.learnedWordIds.indexOf(wordId);
+      if (i >= 0) { p.learnedWordIds.splice(i, 1); showToast('Removed from learned.', 'info'); }
+      else { p.learnedWordIds.push(wordId); showToast('Marked as learned!'); }
+      touchActivity(uid); render();
+    }
+
+    function buildDeck() {
+      const p = getProgress(state.currentUser.uid);
+      if (state.fcScope === 'all') state.fcDeck = getAllWords();
+      else if (state.fcScope === 'revision') { const set = new Set(p.needsRevisionIds || []); state.fcDeck = getAllWords().filter(w => set.has(w.id)); }
+      else state.fcDeck = [...(getPublishedSets().find(s => s.id === state.fcScope)?.words || [])];
+      state.fcIndex = 0; state.fcFlipped = false; state.fcStats = { reviewed: 0, known: 0, revision: 0, done: false };
+    }
+    function startFlashcards(scope) { state.fcScope = scope; state.view = 'flashcards'; buildDeck(); render(); }
+    function rateCard(rating) {
+      const w = state.fcDeck[state.fcIndex]; if (!w) return;
+      const uid = state.currentUser.uid; const p = getProgress(uid);
+      p.flashcardReviewedCount = (p.flashcardReviewedCount || 0) + 1;
+      if (rating === 'known') { if (!p.knownWordIds.includes(w.id)) p.knownWordIds.push(w.id); p.needsRevisionIds = p.needsRevisionIds.filter(x => x !== w.id); state.fcStats.known++; }
+      else { if (!p.needsRevisionIds.includes(w.id)) p.needsRevisionIds.push(w.id); p.knownWordIds = p.knownWordIds.filter(x => x !== w.id); state.fcStats.revision++; }
+      state.fcStats.reviewed++; touchActivity(uid);
+      if (state.fcIndex + 1 >= state.fcDeck.length) state.fcStats.done = true;
+      else { state.fcIndex++; state.fcFlipped = false; }
+      render();
+    }
+
+    function generateQuiz() {
+      const pool = state.quizScope === 'all' ? getAllWords() : (getPublishedSets().find(s => s.id === state.quizScope)?.words || []);
+      if (pool.length < 4) { showToast('Need at least 4 words for a quiz.', 'error'); return; }
+      const all = getAllWords();
+      const count = state.quizCount === 'all' ? pool.length : Math.min(Number(state.quizCount), pool.length);
+      const types = ['mcq','synonym','antonym','fill','identify','match'];
+      state.quizQuestions = shuffle(pool).slice(0, count).map((w, idx) => {
+        const t = state.quizType === 'mixed' ? types[idx % types.length] : state.quizType;
+        if (t === 'match') { const pairs = shuffle(pool).slice(0, 4); return { type: 'match', target: w, pairs, rightOrder: shuffle(pairs) }; }
+        const dis = shuffle(all.filter(x => x.id !== w.id)).slice(0, 3);
+        if (t === 'synonym') { const ans = w.synonyms?.[0] || w.meaning; return { type: t, prompt: 'Synonym for "' + w.word + '"?', options: shuffle([ans, ...dis.map(d => d.synonyms?.[0] || d.word)]), answer: ans, target: w }; }
+        if (t === 'antonym' && w.antonyms?.[0] && !w.antonyms[0].toLowerCase().includes('no direct')) { const ans = w.antonyms[0]; return { type: t, prompt: 'Antonym for "' + w.word + '"?', options: shuffle([ans, ...dis.map(d => d.synonyms?.[0] || d.word)]), answer: ans, target: w }; }
+        if (t === 'fill') { const blank = w.example.replace(new RegExp('\\b'+w.word+'\\b','i'), '________'); return { type: t, prompt: 'Fill in the blank: "' + blank + '"', options: shuffle([w.word, ...dis.map(d => d.word)]), answer: w.word, target: w }; }
+        if (t === 'identify') return { type: t, prompt: 'Meaning: "' + w.meaning + '"', options: shuffle([w.word, ...dis.map(d => d.word)]), answer: w.word, target: w };
+        return { type: 'mcq', prompt: 'Meaning of "' + w.word + '"?', options: shuffle([w.meaning, ...dis.map(d => d.meaning)]), answer: w.meaning, target: w };
+      });
+      state.quizActive = true; state.quizIndex = 0; state.quizSelected = null; state.quizAnswered = false; state.quizResults = []; state.quizDone = false; state.matchState = { leftSelected: null, matchedIds: [] };
+      render();
+    }
+    function submitQuiz(opt) {
+      if (state.quizAnswered) return;
+      const q = state.quizQuestions[state.quizIndex];
+      state.quizSelected = opt; state.quizAnswered = true;
+      state.quizResults.push({ word: q.target.word, correct: opt === q.answer });
+      render();
+    }
+    function handleMatch(side, id) {
+      const q = state.quizQuestions[state.quizIndex];
+      if (state.matchState.matchedIds.includes(id)) return;
+      if (side === 'left') { state.matchState.leftSelected = id; render(); return; }
+      if (state.matchState.leftSelected === id) {
+        state.matchState.matchedIds.push(id); state.matchState.leftSelected = null;
+        if (state.matchState.matchedIds.length === q.pairs.length) { state.quizAnswered = true; state.quizResults.push({ word: q.target.word, correct: true }); }
+      } else { showToast('Try again!', 'info'); state.matchState.leftSelected = null; }
+      render();
+    }
+    function nextQuiz() {
+      if (state.quizIndex + 1 >= state.quizQuestions.length) {
+        state.quizDone = true;
+        const total = state.quizResults.length;
+        const correct = state.quizResults.filter(r => r.correct).length;
+        const scope = state.quizScope === 'all' ? 'All Days' : (getPublishedSets().find(s => s.id === state.quizScope)?.title || 'Set');
+        const p = getProgress(state.currentUser.uid);
+        p.quizHistory.unshift({ id: 'q-'+Date.now(), date: new Date().toISOString().slice(0,10), scope, total, correct, incorrect: total - correct, score: total ? Math.round((correct/total)*100) : 0, missedWords: state.quizResults.filter(r=>!r.correct).map(r=>r.word) });
+        touchActivity(state.currentUser.uid);
+      } else { state.quizIndex++; state.quizSelected = null; state.quizAnswered = false; state.matchState = { leftSelected: null, matchedIds: [] }; }
+      render();
+    }
+
+    function renderDashboard() {
+      const u = state.currentUser; const p = getProgress(u.uid); const st = getMemberStats(u.uid); const sets = getPublishedSets();
+      const latest = sets[sets.length - 1];
+      const members = Object.values(state.db.users).map(m => ({ u: m, ...getMemberStats(m.uid) }));
+      const groupWords = members.reduce((a,b) => a + b.learnedCount, 0);
+      const groupPct = members.length ? Math.round(members.reduce((a,b) => a + b.pct, 0) / members.length) : 0;
+      const days = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(Date.now() - (6-i)*86400000);
+        const k = d.toISOString().slice(0,10);
+        return { label: d.toLocaleDateString('en-US',{weekday:'short'}).slice(0,2), val: p.activityByDate[k] || 0 };
+      });
+      const maxD = Math.max(5, ...days.map(d => d.val));
+
+      return `
+        <section class="bg-surface border border-line rounded-2xl p-6 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sage/15 text-forest text-xs font-semibold mb-2">${st.streak} Day Streak</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-forest">Welcome, ${escapeHtml(u.displayName)}</h2>
+            <p class="text-sm text-muted mt-1">Shared admission vocabulary hub — independent progress, group momentum.</p>
+          </div>
+          ${latest ? `<div class="bg-cream border border-line rounded-xl p-4 min-w-[220px]"><p class="text-[11px] font-bold uppercase text-brown">Today's Set</p><p class="text-lg font-extrabold text-forest">${escapeHtml(latest.title)}</p><p class="text-xs text-muted">${latest.words.length} words</p><button onclick="openSet('${latest.id}')" class="mt-2.5 w-full py-2 rounded-lg bg-forest text-white text-xs font-semibold">Open ${escapeHtml(latest.title)}</button></div>` : ''}
+        </section>
+
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-surface border border-line rounded-2xl p-4"><p class="text-xs text-muted">Total Words</p><p class="text-2xl font-extrabold text-forest mt-1">${st.totalWords}</p></div>
+          <div class="bg-surface border border-line rounded-2xl p-4"><p class="text-xs text-muted">Words Learned</p><p class="text-2xl font-extrabold text-forest mt-1">${st.learnedCount}</p><div class="w-full h-1.5 bg-cream rounded-full mt-2 overflow-hidden"><div class="h-full bg-sage" style="width:${st.pct}%"></div></div></div>
+          <div class="bg-surface border border-line rounded-2xl p-4"><p class="text-xs text-muted">Progress</p><p class="text-2xl font-extrabold text-forest mt-1">${st.pct}%</p></div>
+          <div class="bg-surface border border-line rounded-2xl p-4"><p class="text-xs text-muted">Needs Revision</p><p class="text-2xl font-extrabold text-brown mt-1">${st.revisionCount}</p></div>
+        </section>
+
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+          ${sets.map(s => {
+            const c = getSetCompletion(s, p);
+            return `<div class="bg-surface border border-line rounded-2xl p-5 flex flex-col justify-between"><div><div class="flex items-start justify-between gap-2"><h3 class="text-xl font-extrabold text-forest">${escapeHtml(s.title)}</h3><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cream border border-line">${c.status}</span></div><p class="text-xs text-muted mt-1">${escapeHtml(s.subtitle)}</p><div class="mt-4 flex justify-between text-xs mb-1"><span>${c.total} words</span><span class="font-bold text-forest">${c.pct}%</span></div><div class="w-full h-2 bg-cream rounded-full overflow-hidden"><div class="h-full bg-forest" style="width:${c.pct}%"></div></div></div><div class="mt-4 flex gap-2"><button onclick="openSet('${s.id}')" class="flex-1 py-2 rounded-xl bg-forest text-white text-xs font-semibold">Open Set</button><button onclick="startFlashcards('${s.id}')" class="px-3 py-2 rounded-xl border border-line text-xs font-semibold">Cards</button></div></div>`;
+          }).join('')}
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-surface border border-line rounded-2xl p-5">
+            <h3 class="text-base font-extrabold text-forest mb-3">My 7-Day Activity</h3>
+            <div class="h-32 flex items-end justify-between gap-2 pt-3">
+              ${days.map(d => `<div class="flex-1 flex flex-col items-center gap-1 h-full justify-end"><div class="w-full max-w-[30px] rounded-t-md ${d.val?'bg-sage':'bg-cream'}" style="height:${Math.max(10,Math.round((d.val/maxD)*100))}%"></div><span class="text-[11px] text-muted">${d.label}</span></div>`).join('')}
+            </div>
+          </div>
+          <div class="bg-surface border border-line rounded-2xl p-5">
+            <div class="flex justify-between items-center mb-3"><h3 class="text-base font-extrabold text-forest">Group Progress</h3><button onclick="navigate('leaderboard')" class="text-xs font-bold text-forest">Leaderboard →</button></div>
+            <p class="text-sm text-muted">Total words learned: <strong class="text-forest">${groupWords}</strong> · Avg completion: <strong class="text-forest">${groupPct}%</strong></p>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderLearn() {
+      const sets = getPublishedSets();
+      const s = sets.find(x => x.id === state.learnSetId) || sets[0];
+      if (!s || !s.words.length) return '<div class="bg-surface border border-line rounded-2xl p-8 text-center text-muted">No words available.</div>';
+      state.learnSetId = s.id;
+      const w = s.words[state.learnIndex] || s.words[0];
+      const p = getProgress(state.currentUser.uid);
+      const learned = p.learnedWordIds.includes(w.id);
+      const turn = state.learnDir === 'prev' ? 'animate-card-prev' : 'animate-card-next';
+
+      return `
+        <div class="max-w-3xl mx-auto">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <select onchange="openSet(this.value)" class="px-3 py-2 rounded-xl border border-line bg-surface text-sm font-bold text-forest">
+                ${sets.map(x => `<option value="${x.id}" ${x.id===s.id?'selected':''}>${escapeHtml(x.title)} (${x.words.length})</option>`).join('')}
+              </select>
+              <span class="px-3 py-2 rounded-xl bg-surface border border-line text-xs font-bold">${String(state.learnIndex+1).padStart(2,'0')}/${String(s.words.length).padStart(2,'0')}</span>
+            </div>
+            <button onclick="state.learnDrawerOpen=!state.learnDrawerOpen;render()" class="px-3 py-2 rounded-xl border border-line bg-surface text-xs font-semibold">Word List</button>
+          </div>
+          ${state.learnDrawerOpen ? `<div class="bg-surface border border-line rounded-2xl p-4 mb-4 grid grid-cols-2 sm:grid-cols-5 gap-2">${s.words.map((item,i)=>`<button onclick="state.learnIndex=${i};state.learnDrawerOpen=false;render()" class="px-2 py-1.5 rounded-lg text-xs font-semibold border truncate ${i===state.learnIndex?'bg-forest text-white border-forest':'bg-cream border-line'}">${i+1}. ${escapeHtml(item.word)}</button>`).join('')}</div>` : ''}
+          <article key="${w.id}-${state.learnIndex}" class="bg-surface border border-line rounded-2xl p-6 sm:p-8 ${turn}">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-line">
+              <div>
+                <div class="flex items-center gap-2"><span class="px-2.5 py-0.5 rounded-full bg-sage/15 text-forest text-xs font-bold">${escapeHtml(w.pos)}</span><span class="text-xs text-muted font-mono">${escapeHtml(w.ipa)}</span></div>
+                <div class="flex items-center gap-3 mt-2"><h2 class="text-3xl font-extrabold text-forest">${escapeHtml(w.word)}</h2><button onclick="speakWord('${escapeHtml(w.word)}')" class="w-9 h-9 rounded-full bg-cream border border-line flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-forest"></i></button></div>
+              </div>
+              <button onclick="toggleLearned('${w.id}')" class="px-4 py-2.5 rounded-xl text-sm font-semibold ${learned?'bg-sage/20 text-forest border border-sage/50':'bg-forest text-white'}">${learned?'Learned ✓':'Mark as Learned'}</button>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4 py-5 border-b border-line">
+              <div class="bg-cream rounded-xl p-4"><p class="text-[11px] font-bold uppercase text-muted mb-1">Meaning</p><p class="text-sm font-medium">${escapeHtml(w.meaning)}</p></div>
+              <div class="bg-blush-soft/60 rounded-xl p-4"><p class="text-[11px] font-bold uppercase text-brown mb-1 font-bn">বাংলা অর্থ</p><p class="text-base font-semibold font-bn">${escapeHtml(w.bangla)}</p></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4 py-5 border-b border-line">
+              <div><p class="text-[11px] font-bold uppercase text-sage mb-1.5">Synonyms</p><div class="flex flex-wrap gap-1.5">${(w.synonyms||[]).map(x=>`<span class="px-2.5 py-1 rounded-full bg-sage/15 text-forest text-xs font-semibold">${escapeHtml(x)}</span>`).join('')}</div></div>
+              <div><p class="text-[11px] font-bold uppercase text-brown mb-1.5">Antonyms</p><div class="flex flex-wrap gap-1.5">${(w.antonyms||[]).map(x=>x.toLowerCase().includes('no direct')?`<span class="text-xs italic text-muted">${escapeHtml(x)}</span>`:`<span class="px-2.5 py-1 rounded-full bg-blush-soft text-brown text-xs font-semibold">${escapeHtml(x)}</span>`).join('')}</div></div>
+            </div>
+            <div class="pt-5"><p class="text-sm italic font-medium">“${escapeHtml(w.example)}”</p><p class="text-base text-brown font-bn mt-1.5">${escapeHtml(w.banglaExample)}</p></div>
+          </article>
+          <div class="flex justify-between mt-5">
+            <button onclick="stepLearn(-1)" ${state.learnIndex===0?'disabled':''} class="px-5 py-2.5 rounded-xl border border-line bg-surface text-sm font-semibold disabled:opacity-40">← Previous</button>
+            <button onclick="stepLearn(1)" ${state.learnIndex>=s.words.length-1?'disabled':''} class="px-5 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold disabled:opacity-40">Next →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFlashcards() {
+      const sets = getPublishedSets();
+      if (!state.fcDeck.length && !state.fcStats.done && state.fcScope !== 'revision') buildDeck();
+      const modes = { 'word-meaning':'Word → Meaning', 'meaning-word':'Meaning → Word', 'word-synonym':'Word → Synonym', 'word-antonym':'Word → Antonym', 'example-blank':'Example → Missing Word' };
+      const w = state.fcDeck[state.fcIndex];
+      let front = '', frontSub = '', back = '', backSub = '';
+      if (w) {
+        if (state.fcMode === 'word-meaning') { front = w.word; frontSub = w.pos + ' · ' + w.ipa; back = w.meaning; backSub = w.bangla; }
+        else if (state.fcMode === 'meaning-word') { front = w.meaning; frontSub = w.bangla; back = w.word; backSub = w.pos; }
+        else if (state.fcMode === 'word-synonym') { front = w.word; frontSub = 'Synonyms'; back = (w.synonyms||[]).join(', '); backSub = w.meaning; }
+        else if (state.fcMode === 'word-antonym') { front = w.word; frontSub = 'Antonyms'; back = (w.antonyms||[]).join(', '); backSub = w.meaning; }
+        else { front = w.example.replace(new RegExp('\\b'+w.word+'\\b','i'), '________'); frontSub = 'Missing word'; back = w.word; backSub = w.bangla; }
+      }
+      return `
+        <div class="max-w-2xl mx-auto">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-2xl font-extrabold text-forest">Flashcards</h2>
+            <div class="flex gap-2">
+              <button onclick="state.fcDeck=shuffle(state.fcDeck);state.fcIndex=0;state.fcFlipped=false;render()" class="px-3 py-2 rounded-xl border border-line bg-surface text-xs font-semibold">Shuffle</button>
+              <button onclick="buildDeck();render()" class="px-3 py-2 rounded-xl border border-line bg-surface text-xs font-semibold">Restart</button>
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3 mb-5">
+            <select onchange="state.fcScope=this.value;buildDeck();render()" class="px-3 py-2.5 rounded-xl border border-line bg-surface text-sm font-semibold">
+              ${sets.map(s=>`<option value="${s.id}" ${state.fcScope===s.id?'selected':''}>${escapeHtml(s.title)}</option>`).join('')}
+              <option value="all" ${state.fcScope==='all'?'selected':''}>All Days</option>
+              <option value="revision" ${state.fcScope==='revision'?'selected':''}>Needs Revision Only</option>
+            </select>
+            <select onchange="state.fcMode=this.value;state.fcFlipped=false;render()" class="px-3 py-2.5 rounded-xl border border-line bg-surface text-sm font-semibold">
+              ${Object.entries(modes).map(([k,v])=>`<option value="${k}" ${state.fcMode===k?'selected':''}>${v}</option>`).join('')}
+            </select>
+          </div>
+          ${!state.fcDeck.length ? `<div class="bg-surface border border-line rounded-2xl p-10 text-center text-muted">No cards in this filter.</div>` : state.fcStats.done ? `
+            <div class="bg-surface border border-line rounded-2xl p-8 text-center">
+              <h3 class="text-2xl font-extrabold text-forest">Session Complete</h3>
+              <p class="text-sm text-muted mt-1">Known: ${state.fcStats.known} · Needs Revision: ${state.fcStats.revision}</p>
+              <button onclick="buildDeck();render()" class="mt-5 px-6 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold">Practice Again</button>
+            </div>
+          ` : `
+            <div class="flip-perspective h-72 cursor-pointer select-none" onclick="state.fcFlipped=!state.fcFlipped;render()">
+              <div class="flip-inner ${state.fcFlipped?'is-flipped':''}">
+                <div class="flip-face bg-surface border border-line p-8 flex flex-col items-center justify-center text-center">
+                  <span class="text-[11px] font-bold uppercase text-sage mb-2">Tap to flip</span>
+                  <p class="text-3xl font-extrabold text-forest">${escapeHtml(front)}</p>
+                  <p class="text-sm text-muted mt-2 font-bn">${escapeHtml(frontSub)}</p>
+                </div>
+                <div class="flip-face flip-back bg-forest text-cream p-8 flex flex-col items-center justify-center text-center">
+                  <span class="text-[11px] font-bold uppercase text-blush mb-2">Answer</span>
+                  <p class="text-2xl font-extrabold">${escapeHtml(back)}</p>
+                  <p class="text-sm text-cream/90 mt-2 font-bn">${escapeHtml(backSub)}</p>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mt-5">
+              <button onclick="rateCard('revision')" class="py-3 rounded-xl bg-blush-soft border border-blush text-brown font-semibold text-sm">Needs Revision</button>
+              <button onclick="rateCard('known')" class="py-3 rounded-xl bg-forest text-white font-semibold text-sm">Known</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderQuiz() {
+      const sets = getPublishedSets();
+      const p = getProgress(state.currentUser.uid);
+      if (!state.quizActive) {
+        return `
+          <div class="max-w-3xl mx-auto">
+            <h2 class="text-2xl font-extrabold text-forest mb-4">Daily Quiz</h2>
+            <div class="bg-surface border border-line rounded-2xl p-6 mb-6 grid sm:grid-cols-3 gap-3">
+              <select onchange="state.quizScope=this.value" class="px-3 py-2.5 rounded-xl border border-line bg-cream/50 text-sm">${sets.map(s=>`<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('')}<option value="all">All Days</option></select>
+              <select onchange="state.quizCount=this.value" class="px-3 py-2.5 rounded-xl border border-line bg-cream/50 text-sm"><option value="5">5 Questions</option><option value="10">10 Questions</option><option value="all">All Words</option></select>
+              <select onchange="state.quizType=this.value" class="px-3 py-2.5 rounded-xl border border-line bg-cream/50 text-sm"><option value="mixed">Mixed</option><option value="mcq">MCQ</option><option value="synonym">Synonym</option><option value="antonym">Antonym</option><option value="fill">Fill Blank</option><option value="identify">Identify</option><option value="match">Match</option></select>
+              <button onclick="generateQuiz()" class="sm:col-span-3 py-3 rounded-xl bg-forest text-white text-sm font-semibold">Start Quiz</button>
+            </div>
+            <div class="bg-surface border border-line rounded-2xl p-6">
+              <h3 class="font-extrabold text-forest mb-3">Quiz History</h3>
+              ${!p.quizHistory.length ? '<p class="text-sm text-muted">No attempts yet.</p>' : p.quizHistory.slice(0,6).map(q=>`<div class="flex justify-between p-3 rounded-xl bg-cream border border-line mb-2 text-sm"><span><strong>${escapeHtml(q.scope)}</strong> · ${q.date}</span><span class="font-bold text-forest">${q.score}% (${q.correct}/${q.total})</span></div>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+      if (state.quizDone) {
+        const last = p.quizHistory[0];
+        return `<div class="max-w-xl mx-auto bg-surface border border-line rounded-2xl p-8 text-center"><h3 class="text-2xl font-extrabold text-forest">Score: ${last.score}%</h3><p class="text-sm text-muted mt-1">${last.correct} correct · ${last.incorrect} incorrect</p>${last.missedWords.length?`<p class="text-xs text-brown mt-4">Revise: ${last.missedWords.map(escapeHtml).join(', ')}</p>`:''}<button onclick="state.quizActive=false;render()" class="mt-6 px-6 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold">Done</button></div>`;
+      }
+      const q = state.quizQuestions[state.quizIndex];
+      return `
+        <div class="max-w-2xl mx-auto bg-surface border border-line rounded-2xl p-6 sm:p-8">
+          <p class="text-xs text-muted mb-2">Question ${state.quizIndex+1} of ${state.quizQuestions.length}</p>
+          ${q.type === 'match' ? `
+            <div class="grid grid-cols-2 gap-3">
+              <div class="space-y-2">${q.pairs.map(x=>`<button onclick="handleMatch('left','${x.id}')" class="w-full p-3 rounded-xl border text-left text-sm font-bold ${state.matchState.matchedIds.includes(x.id)?'bg-sage/20 border-sage':state.matchState.leftSelected===x.id?'bg-forest text-white':'bg-cream border-line'}">${escapeHtml(x.word)}</button>`).join('')}</div>
+              <div class="space-y-2">${q.rightOrder.map(x=>`<button onclick="handleMatch('right','${x.id}')" class="w-full p-3 rounded-xl border text-left text-xs ${state.matchState.matchedIds.includes(x.id)?'bg-sage/20 border-sage':'bg-surface border-line'}">${escapeHtml(x.meaning)}</button>`).join('')}</div>
+            </div>
+          ` : `
+            <h3 class="text-xl font-extrabold text-forest mb-5">${escapeHtml(q.prompt)}</h3>
+            <div class="space-y-2.5">${q.options.map(opt=>{
+              let cls = 'bg-cream border-line hover:border-sage';
+              if (state.quizAnswered) { if (opt === q.answer) cls = 'bg-sage/20 border-sage font-bold'; else if (opt === state.quizSelected) cls = 'bg-blush-soft border-blush'; }
+              return `<button onclick="submitQuiz(decodeURIComponent('${encodeURIComponent(opt)}'))" ${state.quizAnswered?'disabled':''} class="w-full text-left px-4 py-3 rounded-xl border text-sm ${cls}">${escapeHtml(opt)}</button>`;
+            }).join('')}</div>
+          `}
+          ${state.quizAnswered ? `<button onclick="nextQuiz()" class="mt-5 px-6 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold">${state.quizIndex+1>=state.quizQuestions.length?'Finish':'Next →'}</button>` : ''}
+        </div>
+      `;
+    }
+
+    function renderLeaderboard() {
+      const rows = Object.values(state.db.users).map(u => ({ name: u.displayName, ...getMemberStats(u.uid) })).sort((a,b)=>b.learnedCount-a.learnedCount);
+      return `
+        <div class="max-w-4xl mx-auto">
+          <h2 class="text-2xl font-extrabold text-forest mb-1">Group Progress</h2>
+          <p class="text-sm text-muted mb-5">Shared progress without exposing member email addresses.</p>
+          <div class="bg-surface border border-line rounded-2xl overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-cream border-b border-line text-xs uppercase text-muted"><tr><th class="p-4">Member</th><th class="p-4">Words</th><th class="p-4">Sets Done</th><th class="p-4">Progress</th><th class="p-4">Streak</th></tr></thead>
+              <tbody class="divide-y divide-line">${rows.map((r,i)=>`<tr><td class="p-4 font-bold flex items-center gap-2.5"><span class="text-muted">${i+1}</span><span class="w-7 h-7 rounded-full bg-sage/20 text-forest text-xs flex items-center justify-center">${getInitials(r.name)}</span>${escapeHtml(r.name)}</td><td class="p-4 font-bold text-forest">${r.learnedCount}</td><td class="p-4">${r.setsCompleted}/${r.totalSets}</td><td class="p-4 w-44"><div class="h-2 bg-cream rounded-full overflow-hidden"><div class="h-full bg-sage" style="width:${r.pct}%"></div></div></td><td class="p-4 font-bold text-brown">${r.streak}d</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfile() {
+      const u = state.currentUser; const st = getMemberStats(u.uid);
+      return `
+        <div class="max-w-2xl mx-auto bg-surface border border-line rounded-2xl p-6 space-y-5">
+          <div class="flex items-center gap-4"><div class="w-14 h-14 rounded-2xl bg-forest text-cream text-xl font-extrabold flex items-center justify-center">${getInitials(u.displayName)}</div><div><h2 class="text-2xl font-extrabold text-forest">${escapeHtml(u.displayName)}</h2><p class="text-xs text-muted capitalize">${escapeHtml(u.role)} · Email hidden</p></div></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3"><div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Learned</p><p class="text-xl font-extrabold text-forest">${st.learnedCount}</p></div><div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Sets Done</p><p class="text-xl font-extrabold text-forest">${st.setsCompleted}</p></div><div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Known</p><p class="text-xl font-extrabold text-forest">${st.knownCount}</p></div><div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Streak</p><p class="text-xl font-extrabold text-brown">${st.streak}d</p></div></div>
+          <form onsubmit="event.preventDefault();const n=this.name.value.trim();if(n){state.currentUser.displayName=n;state.db.users[state.currentUser.uid].displayName=n;saveDB();showToast('Updated!');render();}" class="flex gap-2"><input name="name" value="${escapeHtml(u.displayName)}" class="flex-1 px-3.5 py-2 rounded-xl border border-line bg-cream/50 text-sm" /><button class="px-4 py-2 rounded-xl bg-forest text-white text-sm font-semibold">Save</button></form>
+        </div>
+      `;
+    }
+
+    function renderAdmin() {
+      if (state.currentUser.role !== 'admin') return '<div class="bg-surface border border-line rounded-2xl p-8 text-center text-muted">Admin only.</div>';
+      const activeSet = state.db.sets.find(s => s.id === state.adminEditSetId) || state.db.sets[0];
+      const rules = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /sets/{id} { allow read: if request.auth != null; allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }\n    match /users/{uid} { allow read: if request.auth != null; allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.role == 'member'; allow update: if request.auth != null && request.auth.uid == uid; }\n    match /progress/{uid} { allow read: if request.auth != null; allow write: if request.auth != null && request.auth.uid == uid; }\n  }\n}";
+      return `
+        <div class="max-w-4xl mx-auto">
+          <h2 class="text-2xl font-extrabold text-forest mb-4">Admin Panel</h2>
+          <div class="flex flex-wrap gap-2 mb-5">
+            ${['days','words','json','invite','rules'].map(t=>`<button onclick="state.adminTab='${t}';render()" class="px-4 py-2 rounded-xl text-xs font-semibold border ${state.adminTab===t?'bg-forest text-white border-forest':'bg-surface border-line'}">${t.toUpperCase()}</button>`).join('')}
+          </div>
+          ${state.adminTab === 'days' ? `
+            <form onsubmit="event.preventDefault();const id='day-'+Date.now();state.db.sets.push({id,title:this.title.value.trim(),subtitle:this.sub.value.trim()||'Vocabulary set',published:true,order:state.db.sets.length+1,words:[]});persistSets();this.reset();showToast('Day created!');render();" class="bg-surface border border-line rounded-2xl p-5 mb-4 grid sm:grid-cols-3 gap-3"><input name="title" required placeholder="Day 03" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="sub" placeholder="Subtitle" class="px-3 py-2 rounded-xl border border-line text-sm" /><button class="py-2 rounded-xl bg-forest text-white text-sm font-semibold">Create Day</button></form>
+            <div class="space-y-2">${state.db.sets.map(s=>`<div class="bg-surface border border-line rounded-2xl p-4 flex justify-between items-center"><div><strong class="text-forest">${escapeHtml(s.title)}</strong> <span class="text-xs text-muted">(${s.words.length} words)</span></div><div class="flex gap-2"><button onclick="s.published=!s.published;persistSets();render()" class="px-3 py-1 rounded-lg bg-cream border border-line text-xs font-semibold">${s.published?'Unpublish':'Publish'}</button><button onclick="showConfirm('Delete Day','Remove ${escapeHtml(s.title)}?',()=>{state.db.sets=state.db.sets.filter(x=>x.id!=='${s.id}');persistSets();render();})" class="px-3 py-1 rounded-lg bg-blush-soft text-brown text-xs font-semibold">Delete</button></div></div>`).join('')}</div>
+          ` : state.adminTab === 'words' && activeSet ? `
+            <div class="bg-surface border border-line rounded-2xl p-5 mb-4">
+              <select onchange="state.adminEditSetId=this.value;render()" class="px-3 py-2 rounded-xl border border-line text-sm font-bold mb-3">${state.db.sets.map(s=>`<option value="${s.id}" ${s.id===activeSet.id?'selected':''}>${escapeHtml(s.title)}</option>`).join('')}</select>
+              <form onsubmit="event.preventDefault();activeSet.words.push({id:'w-'+Date.now(),word:this.word.value.trim(),ipa:this.ipa.value.trim()||'//',pos:this.pos.value.trim()||'Noun',meaning:this.meaning.value.trim(),bangla:this.bangla.value.trim(),synonyms:this.syn.value.split(',').map(x=>x.trim()).filter(Boolean),antonyms:this.ant.value.split(',').map(x=>x.trim()).filter(Boolean),example:this.ex.value.trim(),banglaExample:this.bex.value.trim()});persistSets();this.reset();showToast('Word added!');render();" class="grid sm:grid-cols-2 gap-3"><input name="word" required placeholder="Word" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="ipa" placeholder="IPA" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="pos" placeholder="Part of Speech" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="bangla" required placeholder="বাংলা অর্থ" class="px-3 py-2 rounded-xl border border-line text-sm font-bn" /><input name="meaning" required placeholder="Meaning" class="px-3 py-2 rounded-xl border border-line text-sm sm:col-span-2" /><input name="syn" placeholder="Synonyms" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="ant" placeholder="Antonyms" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="ex" required placeholder="Example" class="px-3 py-2 rounded-xl border border-line text-sm sm:col-span-2" /><input name="bex" placeholder="বাংলা উদাহরণ" class="px-3 py-2 rounded-xl border border-line text-sm font-bn sm:col-span-2" /><button class="sm:col-span-2 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold">Add Word</button></form>
+            </div>
+          ` : state.adminTab === 'json' ? `
+            <form onsubmit="event.preventDefault();try{const arr=JSON.parse(this.raw.value);const target=state.db.sets.find(s=>s.id===this.sid.value);target.words.push(...arr.map((w,i)=>({id:'w-'+Date.now()+'-'+i,word:w.word,ipa:w.ipa||'//',pos:w.pos||'Noun',meaning:w.meaning||'',bangla:w.bangla||'',synonyms:w.synonyms||[],antonyms:w.antonyms||['No direct antonym'],example:w.example||'',banglaExample:w.banglaExample||''})));persistSets();showToast('Imported '+arr.length+' words!');render();}catch(e){showToast('Invalid JSON','error');}" class="bg-surface border border-line rounded-2xl p-5 space-y-3"><select name="sid" class="px-3 py-2 rounded-xl border border-line text-sm font-bold">${state.db.sets.map(s=>`<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('')}</select><textarea name="raw" rows="8" placeholder='[{"word":"Candid","meaning":"Honest","bangla":"সৎ"}]' class="w-full p-3 rounded-xl border border-line font-mono text-xs"></textarea><button class="px-5 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold">Import JSON</button></form>
+          ` : state.adminTab === 'invite' ? `
+            <div class="bg-surface border border-line rounded-2xl p-5 space-y-3"><p class="text-xs font-bold uppercase text-muted">Group Invite Link</p><div class="flex gap-2"><input readonly value="${escapeHtml(getInviteLink())}" class="flex-1 px-3 py-2 rounded-xl border border-line bg-cream font-mono text-xs" /><button onclick="copyText('${escapeHtml(getInviteLink())}')" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold">Copy</button></div></div>
+          ` : `
+            <div class="bg-surface border border-line rounded-2xl p-5 space-y-3"><div class="flex justify-between"><span class="text-xs font-bold uppercase text-muted">Firestore Rules</span><button onclick="copyText(decodeURIComponent('${encodeURIComponent(rules)}'))" class="text-xs font-bold text-forest">Copy Rules</button></div><pre class="p-4 rounded-xl bg-[#1F2A24] text-[#EAE4D9] text-xs overflow-x-auto">${escapeHtml(rules)}</pre></div>
+          `}
+        </div>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById('app');
+      if (!state.currentUser) { root.innerHTML = renderAuth(); lucide.createIcons(); return; }
+      const nav = [
+        ['dashboard','Dashboard','layout-dashboard'],
+        ['learn','Learn','book-open'],
+        ['flashcards','Flashcards','layers'],
+        ['quiz','Quiz','clipboard-check'],
+        ['leaderboard','Group','users'],
+        ['profile','Profile','user-circle'],
+        ...(state.currentUser.role === 'admin' ? [['admin','Admin','shield-check']] : [])
+      ];
+      const viewHtml = state.view==='learn'?renderLearn():state.view==='flashcards'?renderFlashcards():state.view==='quiz'?renderQuiz():state.view==='leaderboard'?renderLeaderboard():state.view==='profile'?renderProfile():state.view==='admin'?renderAdmin():renderDashboard();
+      root.innerHTML = `
+        <div class="min-h-screen flex flex-col lg:flex-row">
+          <aside class="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-surface border-r border-line p-4">
+            <div class="px-2 py-3 mb-3"><h1 class="text-lg font-extrabold text-forest">VARSITY VOCAB</h1><p class="text-[11px] text-muted">${escapeHtml(state.currentUser.displayName)}</p></div>
+            <nav class="flex-1 space-y-1">${nav.map(([id,label,icon])=>`<button onclick="navigate('${id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold ${state.view===id?'bg-forest text-white':'text-ink hover:bg-cream'}"><i data-lucide="${icon}" class="w-4 h-4"></i>${label}</button>`).join('')}</nav>
+            <button onclick="logout()" class="mt-3 py-2 rounded-xl border border-line text-xs font-semibold text-muted hover:text-forest">Sign Out</button>
+          </aside>
+          <div class="flex-1 lg:pl-60 flex flex-col">
+            <header class="sticky top-0 z-20 bg-cream/90 backdrop-blur-xs border-b border-line h-14 px-4 sm:px-6 flex items-center justify-between">
+              <span class="font-extrabold text-forest lg:hidden">VARSITY VOCAB</span>
+              <span class="hidden lg:inline text-sm font-semibold text-muted capitalize">${state.view}</span>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${isFirebaseLive?'bg-sage/15 text-forest':'bg-blush-soft text-brown'}">${isFirebaseLive?'Live Firebase Sync':'Local / Demo Mode'}</span>
+            </header>
+            <main class="flex-1 p-4 sm:p-6 pb-20 lg:pb-8 max-w-6xl w-full mx-auto animate-fade">${viewHtml}</main>
+          </div>
+          <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-surface border-t border-line px-2 py-1.5 flex justify-around">${nav.slice(0,5).map(([id,label,icon])=>`<button onclick="navigate('${id}')" class="flex flex-col items-center text-[10px] font-semibold px-2 py-1 rounded-lg ${state.view===id?'text-forest bg-sage/15':'text-muted'}"><i data-lucide="${icon}" class="w-4 h-4"></i>${label}</button>`).join('')}</nav>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    document.addEventListener('keydown', e => {
+      if (state.currentUser && state.view === 'learn' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) {
+        if (e.key === 'ArrowRight') stepLearn(1);
+        if (e.key === 'ArrowLeft') stepLearn(-1);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      captureInviteFromUrl();
+      initFirebase();
+      const uid = localStorage.getItem(SESSION_KEY);
+      if (uid && state.db.users[uid]) state.currentUser = state.db.users[uid];
+      render();
+    });
+  </script>
+</body>
+</html>
