@@ -166,8 +166,8 @@
       return {
         sets: JSON.parse(JSON.stringify(SEED_SETS)),
         users: {
-'uid-admin': { uid: 'uid-admin', displayName: 'Ania (Admin)', targetTrack: 'BRAC/NSU', bio: '', role: 'admin', joinedAt: '2026-12-20' },        },
-        progress: {
+'uid-member': { uid: 'uid-member', displayName: 'Ania', targetTrack: 'NSU/BRAC', bio: '', role: 'member', joinedAt: '2026-12-21' }
+  progress: {
           'uid-admin': { learnedWordIds: SEED_SETS[0].words.map(w => w.id), knownWordIds: ['d1-01','d1-02','d1-03'], needsRevisionIds: ['d1-04'], flashcardReviewedCount: 14, quizHistory: [{ id: 'q1', date: today, scope: 'Day 01', total: 5, correct: 5, incorrect: 0, score: 100, missedWords: [] }], streak: 4, lastActiveDate: today, activityByDate: { [y]: 7, [today]: 10 } },
           'uid-member': { learnedWordIds: SEED_SETS[0].words.slice(0, 14).map(w => w.id), knownWordIds: ['d1-01','d1-02'], needsRevisionIds: ['d1-04'], flashcardReviewedCount: 8, quizHistory: [{ id: 'q2', date: today, scope: 'Day 01', total: 5, correct: 4, incorrect: 1, score: 80, missedWords: ['Abstruse'] }], streak: 2, lastActiveDate: today, activityByDate: { [y]: 4, [today]: 6 } }
         }
