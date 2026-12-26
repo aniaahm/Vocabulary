@@ -147,8 +147,8 @@
       }
     ];
 
-    const STORAGE_KEY = 'varsity_vocab_db_v2';
-    const SESSION_KEY = 'varsity_vocab_session_uid';
+    const STORAGE_KEY = 'varsity_vocab_db_v3_clean';
+    const SESSION_KEY = 'varsity_vocab_session_uid_v3';
 
     let isFirebaseLive = false;
     let fbAuth = null;
@@ -160,17 +160,11 @@
       return { learnedWordIds: [], knownWordIds: [], needsRevisionIds: [], flashcardReviewedCount: 0, quizHistory: [], streak: 1, lastActiveDate: today, activityByDate: { [today]: 1 } };
     }
 
-    function seedDB() {
-      const today = new Date().toISOString().slice(0, 10);
-      const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        function seedDB() {
       return {
         sets: JSON.parse(JSON.stringify(SEED_SETS)),
-        users: {
-'uid-member': { uid: 'uid-member', displayName: 'Ania', targetTrack: 'NSU/BRAC', bio: '', role: 'member', joinedAt: '2026-12-21' }
-  progress: {
-          'uid-admin': { learnedWordIds: SEED_SETS[0].words.map(w => w.id), knownWordIds: ['d1-01','d1-02','d1-03'], needsRevisionIds: ['d1-04'], flashcardReviewedCount: 14, quizHistory: [{ id: 'q1', date: today, scope: 'Day 01', total: 5, correct: 5, incorrect: 0, score: 100, missedWords: [] }], streak: 4, lastActiveDate: today, activityByDate: { [y]: 7, [today]: 10 } },
-          'uid-member': { learnedWordIds: SEED_SETS[0].words.slice(0, 14).map(w => w.id), knownWordIds: ['d1-01','d1-02'], needsRevisionIds: ['d1-04'], flashcardReviewedCount: 8, quizHistory: [{ id: 'q2', date: today, scope: 'Day 01', total: 5, correct: 4, incorrect: 1, score: 80, missedWords: ['Abstruse'] }], streak: 2, lastActiveDate: today, activityByDate: { [y]: 4, [today]: 6 } }
-        }
+        users: {},
+        progress: {}
       };
     }
 
@@ -333,8 +327,10 @@
           }
         }
         const usersSnap = await fbDb.collection('users').get();
+        state.db.users = {};
         usersSnap.forEach(d => { state.db.users[d.id] = { uid: d.id, ...d.data() }; });
         const progSnap = await fbDb.collection('progress').get();
+        state.db.progress = {};
         progSnap.forEach(d => { state.db.progress[d.id] = { ...defaultProgress(), ...d.data() }; });
         if (!state.db.users[uid]) {
           state.db.users[uid] = { uid, displayName: fallbackName || 'Member', targetTrack: 'DU / IBA', bio: '', role, joinedAt: new Date().toISOString().slice(0,10) };
@@ -463,12 +459,6 @@
                 <input name="password" type="password" required placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
                 <button class="w-full py-2.5 rounded-xl bg-forest text-white font-semibold text-sm hover:bg-forest-dark">Sign In</button>
               </form>
-              ${!isFirebaseLive ? `
-                <div class="mt-5 pt-4 border-t border-line grid grid-cols-2 gap-2">
-                  <button onclick="loginUser('member@varsityvocab.local','member123')" class="py-2 rounded-xl border border-sage/40 bg-sage/10 text-forest text-xs font-semibold">Demo Member</button>
-                  <button onclick="loginUser('admin@varsityvocab.local','admin123')" class="py-2 rounded-xl border border-blush bg-blush-soft text-brown text-xs font-semibold">Demo Admin</button>
-                </div>
-              ` : ''}
             </div>
           </div>
         </div>
@@ -476,10 +466,7 @@
     }
 
     function navigate(v) {
-      if (v === 'admin' && state.currentUser?.role !== 'admin') {
-        showToast('Admin access only.', 'error');
-        return;
-      }
+      if (v === 'admin') { v = 'dashboard'; }
       state.view = v;
       if (v === 'flashcards' && !state.fcDeck.length) buildDeck();
       render();
@@ -846,34 +833,7 @@
       `;
     }
 
-    function renderAdmin() {
-      if (state.currentUser.role !== 'admin') return '<div class="bg-surface border border-line rounded-2xl p-8 text-center text-muted">Admin only.</div>';
-      const activeSet = state.db.sets.find(s => s.id === state.adminEditSetId) || state.db.sets[0];
-      const rules = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function isAdmin() {\n      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';\n    }\n    match /sets/{id} { allow read: if request.auth != null; allow write: if isAdmin(); }\n    match /users/{uid} { allow read: if request.auth != null; allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.role == 'member'; allow update: if request.auth != null && request.auth.uid == uid && request.resource.data.role == resource.data.role; }\n    match /progress/{uid} { allow read: if request.auth != null; allow write: if request.auth != null && request.auth.uid == uid; }\n  }\n}";
-      return `
-        <div class="max-w-4xl mx-auto">
-          <h2 class="text-2xl font-extrabold text-forest mb-4">Admin Panel</h2>
-          <div class="flex flex-wrap gap-2 mb-5">
-            ${['days','words','json','rules'].map(t=>`<button onclick="state.adminTab='${t}';render()" class="px-4 py-2 rounded-xl text-xs font-semibold border ${state.adminTab===t?'bg-forest text-white border-forest':'bg-surface border-line'}">${t.toUpperCase()}</button>`).join('')}
-          </div>
-          ${state.adminTab === 'days' ? `
-            <form onsubmit="event.preventDefault();const id='day-'+Date.now();state.db.sets.push({id,title:this.title.value.trim(),subtitle:this.sub.value.trim()||'Vocabulary set',published:true,order:state.db.sets.length+1,words:[]});persistSets();this.reset();showToast('Day created!');render();" class="bg-surface border border-line rounded-2xl p-5 mb-4 grid sm:grid-cols-3 gap-3"><input name="title" required placeholder="Day 03" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="sub" placeholder="Subtitle" class="px-3 py-2 rounded-xl border border-line text-sm" /><button class="py-2 rounded-xl bg-forest text-white text-sm font-semibold">Create Day</button></form>
-            <div class="space-y-2">${state.db.sets.map(s=>`<div class="bg-surface border border-line rounded-2xl p-4 flex justify-between items-center"><div><strong class="text-forest">${escapeHtml(s.title)}</strong> <span class="text-xs text-muted">(${s.words.length} words)</span></div><div class="flex gap-2"><button onclick="s.published=!s.published;persistSets();render()" class="px-3 py-1 rounded-lg bg-cream border border-line text-xs font-semibold">${s.published?'Unpublish':'Publish'}</button><button onclick="showConfirm('Delete Day','Remove ${escapeHtml(s.title)}?',()=>{state.db.sets=state.db.sets.filter(x=>x.id!=='${s.id}');persistSets();render();})" class="px-3 py-1 rounded-lg bg-blush-soft text-brown text-xs font-semibold">Delete</button></div></div>`).join('')}</div>
-          ` : state.adminTab === 'words' && activeSet ? `
-            <div class="bg-surface border border-line rounded-2xl p-5 mb-4">
-              <select onchange="state.adminEditSetId=this.value;render()" class="px-3 py-2 rounded-xl border border-line text-sm font-bold mb-3">${state.db.sets.map(s=>`<option value="${s.id}" ${s.id===activeSet.id?'selected':''}>${escapeHtml(s.title)}</option>`).join('')}</select>
-              <form onsubmit="event.preventDefault();activeSet.words.push({id:'w-'+Date.now(),word:this.word.value.trim(),ipa:this.ipa.value.trim()||'//',pos:this.pos.value.trim()||'Noun',meaning:this.meaning.value.trim(),bangla:this.bangla.value.trim(),synonyms:this.syn.value.split(',').map(x=>x.trim()).filter(Boolean),antonyms:this.ant.value.split(',').map(x=>x.trim()).filter(Boolean),example:this.ex.value.trim(),banglaExample:this.bex.value.trim()});persistSets();this.reset();showToast('Word added!');render();" class="grid sm:grid-cols-2 gap-3"><input name="word" required placeholder="Word" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="ipa" placeholder="IPA" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="pos" placeholder="Part of Speech" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="bangla" required placeholder="বাংলা অর্থ" class="px-3 py-2 rounded-xl border border-line text-sm font-bn" /><input name="meaning" required placeholder="Meaning" class="px-3 py-2 rounded-xl border border-line text-sm sm:col-span-2" /><input name="syn" placeholder="Synonyms" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="ant" placeholder="Antonyms" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="ex" required placeholder="Example" class="px-3 py-2 rounded-xl border border-line text-sm sm:col-span-2" /><input name="bex" placeholder="বাংলা উদাহরণ" class="px-3 py-2 rounded-xl border border-line text-sm font-bn sm:col-span-2" /><button class="sm:col-span-2 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold">Add Word</button></form>
-            </div>
-          ` : state.adminTab === 'json' ? `
-            <form onsubmit="event.preventDefault();try{const arr=JSON.parse(this.raw.value);const target=state.db.sets.find(s=>s.id===this.sid.value);target.words.push(...arr.map((w,i)=>({id:'w-'+Date.now()+'-'+i,word:w.word,ipa:w.ipa||'//',pos:w.pos||'Noun',meaning:w.meaning||'',bangla:w.bangla||'',synonyms:w.synonyms||[],antonyms:w.antonyms||['No direct antonym'],example:w.example||'',banglaExample:w.banglaExample||''})));persistSets();showToast('Imported '+arr.length+' words!');render();}catch(e){showToast('Invalid JSON','error');}" class="bg-surface border border-line rounded-2xl p-5 space-y-3"><select name="sid" class="px-3 py-2 rounded-xl border border-line text-sm font-bold">${state.db.sets.map(s=>`<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('')}</select><textarea name="raw" rows="8" placeholder='[{"word":"Candid","meaning":"Honest","bangla":"সৎ"}]' class="w-full p-3 rounded-xl border border-line font-mono text-xs"></textarea><button class="px-5 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold">Import JSON</button></form>
-          ` : `
-            <div class="bg-surface border border-line rounded-2xl p-5 space-y-3"><div class="flex justify-between"><span class="text-xs font-bold uppercase text-muted">Firestore Rules</span><button onclick="copyText(decodeURIComponent('${encodeURIComponent(rules)}'))" class="text-xs font-bold text-forest">Copy Rules</button></div><pre class="p-4 rounded-xl bg-[#1F2A24] text-[#EAE4D9] text-xs overflow-x-auto">${escapeHtml(rules)}</pre></div>
-          `}
-        </div>
-      `;
-    }
-
-    function render() {
+        function render() {
       const root = document.getElementById('app');
       if (!state.currentUser) { root.innerHTML = renderAuth(); lucide.createIcons(); return; }
       const nav = [
@@ -883,9 +843,8 @@
         ['quiz','Quiz','clipboard-check'],
         ['leaderboard','Group','users'],
         ['profile','Profile','user-circle'],
-        ...(state.currentUser.role === 'admin' ? [['admin','Admin','shield-check']] : [])
       ];
-      const viewHtml = state.view==='learn'?renderLearn():state.view==='flashcards'?renderFlashcards():state.view==='quiz'?renderQuiz():state.view==='leaderboard'?renderLeaderboard():state.view==='profile'?renderProfile():state.view==='admin'?renderAdmin():renderDashboard();
+      const viewHtml = state.view==='learn'?renderLearn():state.view==='flashcards'?renderFlashcards():state.view==='quiz'?renderQuiz():state.view==='leaderboard'?renderLeaderboard():state.view==='profile'?renderProfile():renderDashboard();
       root.innerHTML = `
         <div class="min-h-screen flex flex-col lg:flex-row">
           <aside class="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-surface border-r border-line p-4">
@@ -916,9 +875,28 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       initFirebase();
-      const uid = localStorage.getItem(SESSION_KEY);
-      if (uid && state.db.users[uid]) state.currentUser = state.db.users[uid];
-      render();
+      if (isFirebaseLive && fbAuth) {
+        render();
+        fbAuth.onAuthStateChanged(async (user) => {
+          if (user) {
+            const uid = user.uid;
+            await syncFirebase(uid, user.displayName || (user.email || '').split('@')[0]);
+            const existing = state.db.users[uid] || {};
+            state.currentUser = { uid, displayName: (user.email || '').split('@')[0], targetTrack: '', bio: '', role: 'member', ...existing };
+            state.db.users[uid] = state.currentUser;
+            localStorage.setItem(SESSION_KEY, uid);
+            saveDB();
+          } else {
+            state.currentUser = null;
+            localStorage.removeItem(SESSION_KEY);
+          }
+          render();
+        });
+      } else {
+        const uid = localStorage.getItem(SESSION_KEY);
+        if (uid && state.db.users[uid]) state.currentUser = state.db.users[uid];
+        render();
+      }
     });
   </script>
 </body>
