@@ -201,6 +201,7 @@
     const state = {
       db: loadDB(),
       currentUser: null,
+      authMode: 'signin',
       view: 'dashboard',
       learnSetId: 'day-01',
       learnIndex: 0,
@@ -377,6 +378,39 @@
       render();
     }
 
+
+    async function registerUser(email, password, displayName) {
+      const clean = (email || '').trim().toLowerCase();
+      const cleanName = (displayName || '').trim() || clean.split('@')[0];
+      if (!isFirebaseLive || !fbAuth) {
+        showToast('Live Firebase is required for self-signup.', 'error');
+        return;
+      }
+      try {
+        const cred = await fbAuth.createUserWithEmailAndPassword(clean, password);
+        const uid = cred.user.uid;
+        await cred.user.updateProfile({ displayName: cleanName }).catch(() => {});
+        await syncFirebase(uid, cleanName, 'member');
+        state.currentUser = {
+          ...(state.db.users[uid] || {}),
+          uid,
+          displayName: cleanName,
+          targetTrack: '',
+          bio: '',
+          role: 'member'
+        };
+        state.db.users[uid] = state.currentUser;
+        localStorage.setItem(SESSION_KEY, uid);
+        saveDB();
+        state.view = 'dashboard';
+        showToast('Account created! Welcome, ' + cleanName + '!');
+        render();
+      } catch (e) {
+        console.error('Firebase sign-up error:', e);
+        showToast((e.code ? e.code + ': ' : '') + (e.message || 'Sign-up failed.'), 'error');
+      }
+    }
+
     async function updateProfileDetails(displayName, targetTrack, bio) {
       const name = (displayName || '').trim();
       if (!name) { showToast('Display name cannot be empty.', 'error'); return; }
@@ -454,11 +488,21 @@
               ${lastFirebaseError ? `<p class="mt-2 text-[11px] text-[#7A3E3A] font-medium">Init note: ${escapeHtml(lastFirebaseError)}</p>` : ''}
             </div>
             <div class="bg-surface border border-line rounded-2xl p-6 shadow-xs animate-fade">
-              <form onsubmit="event.preventDefault();loginUser(this.email.value,this.password.value)" class="space-y-4">
-                <input name="email" type="email" required placeholder="Email address" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
-                <input name="password" type="password" required placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
-                <button class="w-full py-2.5 rounded-xl bg-forest text-white font-semibold text-sm hover:bg-forest-dark">Sign In</button>
-              </form>
+              ${(() => {
+                const isSignup = state.authMode === 'signup';
+                return `
+                  <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-cream border border-line mb-4">
+                    <button type="button" onclick="state.authMode='signin';render()" class="py-2 rounded-lg text-xs font-bold ${!isSignup ? 'bg-forest text-white' : 'text-muted'}">Sign In</button>
+                    <button type="button" onclick="state.authMode='signup';render()" class="py-2 rounded-lg text-xs font-bold ${isSignup ? 'bg-forest text-white' : 'text-muted'}">Create Account</button>
+                  </div>
+                  <form onsubmit="event.preventDefault();${isSignup ? 'registerUser(this.email.value,this.password.value,this.displayName.value)' : 'loginUser(this.email.value,this.password.value)'}" class="space-y-4">
+                    ${isSignup ? `<input name="displayName" type="text" required placeholder="Display name (e.g. Rafi)" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />` : ''}
+                    <input name="email" type="email" required placeholder="Email address" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+                    <input name="password" type="password" minlength="6" required placeholder="Password (6+ chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+                    <button class="w-full py-2.5 rounded-xl bg-forest text-white font-semibold text-sm hover:bg-forest-dark">${isSignup ? 'Create Account' : 'Sign In'}</button>
+                  </form>
+                `;
+              })()}
             </div>
           </div>
         </div>
@@ -882,7 +926,7 @@
             const uid = user.uid;
             await syncFirebase(uid, user.displayName || (user.email || '').split('@')[0]);
             const existing = state.db.users[uid] || {};
-            state.currentUser = { uid, displayName: (user.email || '').split('@')[0], targetTrack: '', bio: '', role: 'member', ...existing };
+            state.currentUser = { uid, displayName: user.displayName || (user.email || '').split('@')[0], targetTrack: '', bio: '', role: 'member', ...existing };
             state.db.users[uid] = state.currentUser;
             localStorage.setItem(SESSION_KEY, uid);
             saveDB();
