@@ -39,54 +39,17 @@
     };
   </script>
   <style>
-    body {
-      background-color: #FAF8F5;
-      color: #212B25;
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    }
-    .font-bn {
-      font-family: 'Noto Sans Bengali', sans-serif;
-    }
-    .flip-perspective {
-      perspective: 1400px;
-    }
-    .flip-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transform-style: preserve-3d;
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-      border-radius: 20px;
-    }
-    .flip-perspective:hover .flip-inner:not(.is-flipped) {
-      transform: translateY(-2px) scale(1.01);
-    }
-    .flip-inner.is-flipped {
-      transform: rotateY(180deg) scale(1.015);
-    }
-    .flip-face {
-      position: absolute;
-      inset: 0;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      border-radius: 20px;
-      box-shadow: 0 12px 30px -14px rgba(47, 79, 62, 0.22);
-    }
-    .flip-back {
-      transform: rotateY(180deg);
-    }
-    @keyframes cardTurnNext {
-      from { opacity: 0; transform: translateX(24px) rotateY(-6deg) scale(0.985); }
-      to { opacity: 1; transform: translateX(0) rotateY(0deg) scale(1); }
-    }
-    @keyframes cardTurnPrev {
-      from { opacity: 0; transform: translateX(-24px) rotateY(6deg) scale(0.985); }
-      to { opacity: 1; transform: translateX(0) rotateY(0deg) scale(1); }
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    body { background-color: #FAF8F5; color: #212B25; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .font-bn { font-family: 'Noto Sans Bengali', sans-serif; }
+    .flip-perspective { perspective: 1400px; }
+    .flip-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); border-radius: 20px; }
+    .flip-perspective:hover .flip-inner:not(.is-flipped) { transform: translateY(-2px) scale(1.01); }
+    .flip-inner.is-flipped { transform: rotateY(180deg) scale(1.015); }
+    .flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 20px; box-shadow: 0 12px 30px -14px rgba(47, 79, 62, 0.22); }
+    .flip-back { transform: rotateY(180deg); }
+    @keyframes cardTurnNext { from { opacity: 0; transform: translateX(24px) rotateY(-6deg) scale(0.985); } to { opacity: 1; transform: translateX(0) rotateY(0deg) scale(1); } }
+    @keyframes cardTurnPrev { from { opacity: 0; transform: translateX(-24px) rotateY(6deg) scale(0.985); } to { opacity: 1; transform: translateX(0) rotateY(0deg) scale(1); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     .animate-fade { animation: fadeIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .animate-card-next { animation: cardTurnNext 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .animate-card-prev { animation: cardTurnPrev 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
@@ -118,7 +81,6 @@
       appId: "1:246570346622:web:8d72db03de0db77e02102f",
       measurementId: "G-8213RH1DKG"
     };
-    window.DEFAULT_INVITE_CODE = "VARSITY2027";
   </script>
 
   <script>
@@ -187,32 +149,11 @@
 
     const STORAGE_KEY = 'varsity_vocab_db_v2';
     const SESSION_KEY = 'varsity_vocab_session_uid';
-    const INVITE_KEY = 'vv_invite_code';
 
     let isFirebaseLive = false;
     let fbAuth = null;
     let fbDb = null;
     let lastFirebaseError = '';
-
-    function captureInviteFromUrl() {
-      try {
-        const code = new URLSearchParams(window.location.search).get('invite');
-        if (code && code.trim()) sessionStorage.setItem(INVITE_KEY, code.trim().toUpperCase());
-      } catch {}
-    }
-    function getActiveInviteCode() {
-      return (sessionStorage.getItem(INVITE_KEY) || '').trim().toUpperCase();
-    }
-    function getExpectedInviteCode() {
-      return (state.db.groupInviteCode || state.db.inviteCode || window.DEFAULT_INVITE_CODE || 'VARSITY2027').toUpperCase();
-    }
-    function isInviteAuthorized() {
-      return Boolean(getActiveInviteCode() && getActiveInviteCode() === getExpectedInviteCode());
-    }
-    function getInviteLink() {
-      const code = encodeURIComponent(getExpectedInviteCode());
-      return window.location.origin + window.location.pathname + '?invite=' + code;
-    }
 
     function defaultProgress() {
       const today = new Date().toISOString().slice(0, 10);
@@ -223,12 +164,10 @@
       const today = new Date().toISOString().slice(0, 10);
       const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
       return {
-        inviteCode: window.DEFAULT_INVITE_CODE || 'VARSITY2027',
-        groupInviteCode: window.DEFAULT_INVITE_CODE || 'VARSITY2027',
         sets: JSON.parse(JSON.stringify(SEED_SETS)),
         users: {
-          'uid-admin': { uid: 'uid-admin', displayName: 'Group Admin', email: 'admin@varsityvocab.local', password: 'admin123', role: 'admin', joinedAt: '2026-12-20' },
-          'uid-member': { uid: 'uid-member', displayName: 'Ania Ahmed', email: 'member@varsityvocab.local', password: 'member123', role: 'member', joinedAt: '2026-12-21' }
+          'uid-admin': { uid: 'uid-admin', displayName: 'Group Admin', targetTrack: 'DU / IBA', bio: '', email: 'admin@varsityvocab.local', password: 'admin123', role: 'admin', joinedAt: '2026-12-20' },
+          'uid-member': { uid: 'uid-member', displayName: 'Ania Ahmed', targetTrack: 'DU / IBA', bio: '', email: 'member@varsityvocab.local', password: 'member123', role: 'member', joinedAt: '2026-12-21' }
         },
         progress: {
           'uid-admin': { learnedWordIds: SEED_SETS[0].words.map(w => w.id), knownWordIds: ['d1-01','d1-02','d1-03'], needsRevisionIds: ['d1-04'], flashcardReviewedCount: 14, quizHistory: [{ id: 'q1', date: today, scope: 'Day 01', total: 5, correct: 5, incorrect: 0, score: 100, missedWords: [] }], streak: 4, lastActiveDate: today, activityByDate: { [y]: 7, [today]: 10 } },
@@ -271,7 +210,6 @@
       db: loadDB(),
       currentUser: null,
       view: 'dashboard',
-      authTab: 'login',
       learnSetId: 'day-01',
       learnIndex: 0,
       learnDir: 'next',
@@ -385,26 +323,9 @@
       return { learnedCount, totalWords: words.length, setsCompleted, totalSets: sets.length, pct, streak: prog.streak || 1, knownCount: (prog.knownWordIds||[]).length, revisionCount: (prog.needsRevisionIds||[]).length, flashcardReviewedCount: prog.flashcardReviewedCount || 0 };
     }
 
-    async function syncGroupInviteCode() {
-      if (!isFirebaseLive || !fbDb) return;
-      try {
-        const snap = await fbDb.collection('groups').doc('main').get();
-        if (snap.exists) {
-          const data = snap.data() || {};
-          if (data.active !== false && data.inviteCode) {
-            state.db.groupInviteCode = String(data.inviteCode).trim().toUpperCase();
-            saveDB();
-          }
-        }
-      } catch (err) {
-        console.warn('Could not read groups/main inviteCode:', err);
-      }
-    }
-
     async function syncFirebase(uid, fallbackName, role='member') {
       if (!isFirebaseLive || !fbDb) return;
       try {
-        await syncGroupInviteCode();
         const setsSnap = await fbDb.collection('sets').get();
         if (!setsSnap.empty) {
           state.db.sets = setsSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.order||99)-(b.order||99));
@@ -418,7 +339,7 @@
         const progSnap = await fbDb.collection('progress').get();
         progSnap.forEach(d => { state.db.progress[d.id] = { ...defaultProgress(), ...d.data() }; });
         if (!state.db.users[uid]) {
-          state.db.users[uid] = { uid, displayName: fallbackName || 'Member', role, joinedAt: new Date().toISOString().slice(0,10) };
+          state.db.users[uid] = { uid, displayName: fallbackName || 'Member', targetTrack: 'DU / IBA', bio: '', role, joinedAt: new Date().toISOString().slice(0,10) };
           await fbDb.collection('users').doc(uid).set(state.db.users[uid], { merge: true });
         }
         if (!state.db.progress[uid]) {
@@ -439,7 +360,10 @@
           const cred = await fbAuth.signInWithEmailAndPassword(clean, password);
           const uid = cred.user.uid;
           await syncFirebase(uid, cred.user.displayName || clean.split('@')[0]);
-          state.currentUser = state.db.users[uid] || { uid, displayName: clean.split('@')[0], role: 'member' };
+          const existing = state.db.users[uid] || {};
+          state.currentUser = { uid, displayName: clean.split('@')[0], targetTrack: 'DU / IBA', bio: '', role: 'member', ...existing };
+          state.db.users[uid] = state.currentUser;
+          saveDB();
           localStorage.setItem(SESSION_KEY, uid);
           state.view = 'dashboard';
           showToast('Welcome back, ' + state.currentUser.displayName + '!');
@@ -459,39 +383,57 @@
       render();
     }
 
-    async function registerUser(displayName, email, password) {
-      await syncGroupInviteCode();
-      if (!isInviteAuthorized()) { showToast('Invitation link required to join.', 'error'); return; }
+    async function updateProfileDetails(displayName, targetTrack, bio) {
       const name = (displayName || '').trim();
-      const clean = (email || '').trim().toLowerCase();
-      if (!name || !clean || password.length < 6) { showToast('Enter name, email, and 6+ char password.', 'error'); return; }
-      if (isFirebaseLive && fbAuth) {
+      if (!name) { showToast('Display name cannot be empty.', 'error'); return; }
+      const uid = state.currentUser.uid;
+      const track = (targetTrack || '').trim();
+      const cleanBio = (bio || '').trim();
+
+      state.currentUser.displayName = name;
+      state.currentUser.targetTrack = track;
+      state.currentUser.bio = cleanBio;
+      state.db.users[uid] = { ...(state.db.users[uid] || {}), uid, displayName: name, targetTrack: track, bio: cleanBio };
+      saveDB();
+
+      if (isFirebaseLive && fbAuth?.currentUser) {
+        fbAuth.currentUser.updateProfile({ displayName: name }).catch(() => {});
+      }
+      if (isFirebaseLive && fbDb && fbAuth?.currentUser?.uid === uid) {
         try {
-          const cred = await fbAuth.createUserWithEmailAndPassword(clean, password);
-          const uid = cred.user.uid;
-          await cred.user.updateProfile({ displayName: name });
-          await syncFirebase(uid, name, 'member');
-          state.currentUser = state.db.users[uid];
-          localStorage.setItem(SESSION_KEY, uid);
-          state.view = 'dashboard';
-          showToast('Joined VARSITY VOCAB, ' + name + '!');
-          render(); return;
-        } catch (e) {
-          console.error('Firebase registration error:', e);
-          showToast((e.code ? e.code + ': ' : '') + (e.message || 'Registration failed.'), 'error');
+          await fbDb.collection('users').doc(uid).set({ displayName: name, targetTrack: track, bio: cleanBio }, { merge: true });
+        } catch (err) {
+          console.error('Profile sync failed:', err);
+          showToast('Saved locally, but Firestore sync failed.', 'info');
+          render();
           return;
         }
       }
-      if (Object.values(state.db.users).some(u => u.email.toLowerCase() === clean)) { showToast('Email already registered.', 'error'); return; }
-      const uid = 'uid-' + Date.now();
-      state.db.users[uid] = { uid, displayName: name, email: clean, password, role: 'member', joinedAt: new Date().toISOString().slice(0,10) };
-      state.db.progress[uid] = defaultProgress();
-      saveDB();
-      state.currentUser = state.db.users[uid];
-      localStorage.setItem(SESSION_KEY, uid);
-      state.view = 'dashboard';
-      showToast('Joined VARSITY VOCAB, ' + name + '!');
+      showToast('Profile updated!');
       render();
+    }
+
+    async function changeUserPassword(newPassword) {
+      if (!newPassword || newPassword.length < 6) {
+        showToast('Password must be at least 6 characters.', 'error');
+        return;
+      }
+      if (isFirebaseLive && fbAuth?.currentUser) {
+        try {
+          await fbAuth.currentUser.updatePassword(newPassword);
+          showToast('Password updated!');
+        } catch (err) {
+          console.error('Password update failed:', err);
+          showToast(err?.code === 'auth/requires-recent-login' ? 'Please sign out and sign in again before changing your password.' : (err?.message || 'Password update failed.'), 'error');
+        }
+        return;
+      }
+      const uid = state.currentUser.uid;
+      if (state.db.users[uid]) {
+        state.db.users[uid].password = newPassword;
+        saveDB();
+      }
+      showToast('Demo password updated!');
     }
 
     function logout() {
@@ -502,8 +444,6 @@
     }
 
     function renderAuth() {
-      const invited = isInviteAuthorized();
-      const code = getActiveInviteCode();
       return `
         <div class="min-h-screen flex items-center justify-center p-4 bg-cream">
           <div class="w-full max-w-md">
@@ -512,7 +452,7 @@
                 <i data-lucide="book-open-check" class="w-7 h-7"></i>
               </div>
               <h1 class="text-3xl font-extrabold text-forest">VARSITY VOCAB</h1>
-              <p class="text-sm text-muted mt-1">Invite-Only University Admission Vocabulary Hub</p>
+              <p class="text-sm text-muted mt-1">Sign in to sync your progress &amp; appear on the leaderboard</p>
               <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${isFirebaseLive ? 'bg-sage/15 text-forest border-sage/40' : 'bg-blush-soft text-brown border-blush'}">
                 <span class="w-2 h-2 rounded-full ${isFirebaseLive ? 'bg-sage' : 'bg-brown'}"></span>
                 ${isFirebaseLive ? 'Live Firebase Sync' : 'Local / Demo Mode'}
@@ -520,30 +460,11 @@
               ${lastFirebaseError ? `<p class="mt-2 text-[11px] text-[#7A3E3A] font-medium">Init note: ${escapeHtml(lastFirebaseError)}</p>` : ''}
             </div>
             <div class="bg-surface border border-line rounded-2xl p-6 shadow-xs animate-fade">
-              <div class="flex rounded-xl bg-cream p-1 mb-5 border border-line">
-                <button onclick="state.authTab='login';render()" class="flex-1 py-2 text-sm font-semibold rounded-lg ${state.authTab==='login'?'bg-surface text-forest shadow-xs':'text-muted'}">Sign In</button>
-                <button onclick="state.authTab='register';render()" class="flex-1 py-2 text-sm font-semibold rounded-lg ${state.authTab==='register'?'bg-surface text-forest shadow-xs':'text-muted'}">Join Group</button>
-              </div>
-              ${state.authTab === 'login' ? `
-                <form onsubmit="event.preventDefault();loginUser(this.email.value,this.password.value)" class="space-y-4">
-                  <input name="email" type="email" required placeholder="Email address" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
-                  <input name="password" type="password" required placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
-                  <button class="w-full py-2.5 rounded-xl bg-forest text-white font-semibold text-sm hover:bg-forest-dark">Sign In</button>
-                </form>
-              ` : invited ? `
-                <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-sage/15 border border-sage/40 text-forest text-xs font-medium">Invite verified: <strong>${escapeHtml(code)}</strong></div>
-                <form onsubmit="event.preventDefault();registerUser(this.displayName.value,this.email.value,this.password.value)" class="space-y-3.5">
-                  <input name="displayName" required placeholder="Display name" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
-                  <input name="email" type="email" required placeholder="Email (private — never shown)" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
-                  <input name="password" type="password" required minlength="6" placeholder="Password (6+ chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
-                  <button class="w-full py-2.5 rounded-xl bg-forest text-white font-semibold text-sm hover:bg-forest-dark">Create Account & Join</button>
-                </form>
-              ` : `
-                <div class="rounded-xl bg-blush-soft border border-blush p-5 text-center space-y-2">
-                  <p class="font-bold text-brown">Invitation link required</p>
-                  <p class="text-xs text-muted">New registrations require the coordinator's invite link. Existing members and admin can Sign In.</p>
-                </div>
-              `}
+              <form onsubmit="event.preventDefault();loginUser(this.email.value,this.password.value)" class="space-y-4">
+                <input name="email" type="email" required placeholder="Email address" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+                <input name="password" type="password" required placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+                <button class="w-full py-2.5 rounded-xl bg-forest text-white font-semibold text-sm hover:bg-forest-dark">Sign In</button>
+              </form>
               ${!isFirebaseLive ? `
                 <div class="mt-5 pt-4 border-t border-line grid grid-cols-2 gap-2">
                   <button onclick="loginUser('member@varsityvocab.local','member123')" class="py-2 rounded-xl border border-sage/40 bg-sage/10 text-forest text-xs font-semibold">Demo Member</button>
@@ -556,7 +477,16 @@
       `;
     }
 
-    function navigate(v) { state.view = v; if (v === 'flashcards' && !state.fcDeck.length) buildDeck(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function navigate(v) {
+      if (v === 'admin' && state.currentUser?.role !== 'admin') {
+        showToast('Admin access only.', 'error');
+        return;
+      }
+      state.view = v;
+      if (v === 'flashcards' && !state.fcDeck.length) buildDeck();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     function openSet(id) { state.learnSetId = id; state.learnIndex = 0; state.learnDir = 'next'; state.view = 'learn'; render(); }
     function stepLearn(delta) {
       const s = getPublishedSets().find(x => x.id === state.learnSetId);
@@ -663,7 +593,7 @@
           <div>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sage/15 text-forest text-xs font-semibold mb-2">${st.streak} Day Streak</span>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-forest">Welcome, ${escapeHtml(u.displayName)}</h2>
-            <p class="text-sm text-muted mt-1">Shared admission vocabulary hub — independent progress, group momentum.</p>
+            <p class="text-sm text-muted mt-1">${u.targetTrack ? `Track: ${escapeHtml(u.targetTrack)} · ` : ''}Shared admission vocabulary hub — independent progress, group momentum.</p>
           </div>
           ${latest ? `<div class="bg-cream border border-line rounded-xl p-4 min-w-[220px]"><p class="text-[11px] font-bold uppercase text-brown">Today's Set</p><p class="text-lg font-extrabold text-forest">${escapeHtml(latest.title)}</p><p class="text-xs text-muted">${latest.words.length} words</p><button onclick="openSet('${latest.id}')" class="mt-2.5 w-full py-2 rounded-lg bg-forest text-white text-xs font-semibold">Open ${escapeHtml(latest.title)}</button></div>` : ''}
         </section>
@@ -854,7 +784,9 @@
     }
 
     function renderLeaderboard() {
-      const rows = Object.values(state.db.users).map(u => ({ name: u.displayName, ...getMemberStats(u.uid) })).sort((a,b)=>b.learnedCount-a.learnedCount);
+      const rows = Object.values(state.db.users)
+        .map(u => ({ name: u.displayName || 'Member', track: u.targetTrack || '', ...getMemberStats(u.uid) }))
+        .sort((a,b) => b.learnedCount - a.learnedCount);
       return `
         <div class="max-w-4xl mx-auto">
           <h2 class="text-2xl font-extrabold text-forest mb-1">Group Progress</h2>
@@ -862,7 +794,7 @@
           <div class="bg-surface border border-line rounded-2xl overflow-x-auto">
             <table class="w-full text-sm text-left">
               <thead class="bg-cream border-b border-line text-xs uppercase text-muted"><tr><th class="p-4">Member</th><th class="p-4">Words</th><th class="p-4">Sets Done</th><th class="p-4">Progress</th><th class="p-4">Streak</th></tr></thead>
-              <tbody class="divide-y divide-line">${rows.map((r,i)=>`<tr><td class="p-4 font-bold flex items-center gap-2.5"><span class="text-muted">${i+1}</span><span class="w-7 h-7 rounded-full bg-sage/20 text-forest text-xs flex items-center justify-center">${getInitials(r.name)}</span>${escapeHtml(r.name)}</td><td class="p-4 font-bold text-forest">${r.learnedCount}</td><td class="p-4">${r.setsCompleted}/${r.totalSets}</td><td class="p-4 w-44"><div class="h-2 bg-cream rounded-full overflow-hidden"><div class="h-full bg-sage" style="width:${r.pct}%"></div></div></td><td class="p-4 font-bold text-brown">${r.streak}d</td></tr>`).join('')}</tbody>
+              <tbody class="divide-y divide-line">${rows.map((r,i)=>`<tr><td class="p-4 font-bold flex items-center gap-2.5"><span class="text-muted">${i+1}</span><span class="w-7 h-7 rounded-full bg-sage/20 text-forest text-xs flex items-center justify-center">${getInitials(r.name)}</span><div><div>${escapeHtml(r.name)}</div>${r.track?`<div class="text-[11px] font-normal text-muted">${escapeHtml(r.track)}</div>`:''}</div></td><td class="p-4 font-bold text-forest">${r.learnedCount}</td><td class="p-4">${r.setsCompleted}/${r.totalSets}</td><td class="p-4 w-44"><div class="h-2 bg-cream rounded-full overflow-hidden"><div class="h-full bg-sage" style="width:${r.pct}%"></div></div></td><td class="p-4 font-bold text-brown">${r.streak}d</td></tr>`).join('')}</tbody>
             </table>
           </div>
         </div>
@@ -872,10 +804,46 @@
     function renderProfile() {
       const u = state.currentUser; const st = getMemberStats(u.uid);
       return `
-        <div class="max-w-2xl mx-auto bg-surface border border-line rounded-2xl p-6 space-y-5">
-          <div class="flex items-center gap-4"><div class="w-14 h-14 rounded-2xl bg-forest text-cream text-xl font-extrabold flex items-center justify-center">${getInitials(u.displayName)}</div><div><h2 class="text-2xl font-extrabold text-forest">${escapeHtml(u.displayName)}</h2><p class="text-xs text-muted capitalize">${escapeHtml(u.role)} · Email hidden</p></div></div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3"><div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Learned</p><p class="text-xl font-extrabold text-forest">${st.learnedCount}</p></div><div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Sets Done</p><p class="text-xl font-extrabold text-forest">${st.setsCompleted}</p></div><div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Known</p><p class="text-xl font-extrabold text-forest">${st.knownCount}</p></div><div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Streak</p><p class="text-xl font-extrabold text-brown">${st.streak}d</p></div></div>
-          <form onsubmit="event.preventDefault();const n=this.name.value.trim();if(n){state.currentUser.displayName=n;state.db.users[state.currentUser.uid].displayName=n;saveDB();showToast('Updated!');render();}" class="flex gap-2"><input name="name" value="${escapeHtml(u.displayName)}" class="flex-1 px-3.5 py-2 rounded-xl border border-line bg-cream/50 text-sm" /><button class="px-4 py-2 rounded-xl bg-forest text-white text-sm font-semibold">Save</button></form>
+        <div class="max-w-2xl mx-auto space-y-5">
+          <div class="bg-surface border border-line rounded-2xl p-6 space-y-5">
+            <div class="flex items-center gap-4">
+              <div class="w-14 h-14 rounded-2xl bg-forest text-cream text-xl font-extrabold flex items-center justify-center">${getInitials(u.displayName)}</div>
+              <div>
+                <h2 class="text-2xl font-extrabold text-forest">${escapeHtml(u.displayName)}</h2>
+                <p class="text-xs text-muted capitalize">${escapeHtml(u.role)} · Email hidden${u.targetTrack ? ` · ${escapeHtml(u.targetTrack)}` : ''}</p>
+              </div>
+            </div>
+            ${u.bio ? `<p class="text-sm text-ink bg-cream border border-line rounded-xl p-3.5">${escapeHtml(u.bio)}</p>` : ''}
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Learned</p><p class="text-xl font-extrabold text-forest">${st.learnedCount}</p></div>
+              <div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Sets Done</p><p class="text-xl font-extrabold text-forest">${st.setsCompleted}</p></div>
+              <div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Known</p><p class="text-xl font-extrabold text-forest">${st.knownCount}</p></div>
+              <div class="bg-cream rounded-xl p-3"><p class="text-xs text-muted">Streak</p><p class="text-xl font-extrabold text-brown">${st.streak}d</p></div>
+            </div>
+          </div>
+
+          <form onsubmit="event.preventDefault();updateProfileDetails(this.name.value,this.track.value,this.bio.value)" class="bg-surface border border-line rounded-2xl p-6 space-y-3.5">
+            <h3 class="text-base font-extrabold text-forest">Edit Profile</h3>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">Display Name</label>
+              <input name="name" required value="${escapeHtml(u.displayName)}" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">Target Track</label>
+              <input name="track" value="${escapeHtml(u.targetTrack || '')}" placeholder="e.g. DU / IBA / BUP" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">Study Note / Bio</label>
+              <textarea name="bio" rows="2" placeholder="Optional note for your study routine" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm">${escapeHtml(u.bio || '')}</textarea>
+            </div>
+            <button class="px-5 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-dark">Save Profile</button>
+          </form>
+
+          <form onsubmit="event.preventDefault();changeUserPassword(this.password.value);this.reset();" class="bg-surface border border-line rounded-2xl p-6 space-y-3.5">
+            <h3 class="text-base font-extrabold text-forest">Change Password</h3>
+            <input name="password" type="password" minlength="6" required placeholder="New password (6+ chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-line bg-cream/50 text-sm" />
+            <button class="px-5 py-2.5 rounded-xl border border-line bg-cream text-forest text-sm font-semibold hover:bg-sage/15">Update Password</button>
+          </form>
         </div>
       `;
     }
@@ -883,12 +851,12 @@
     function renderAdmin() {
       if (state.currentUser.role !== 'admin') return '<div class="bg-surface border border-line rounded-2xl p-8 text-center text-muted">Admin only.</div>';
       const activeSet = state.db.sets.find(s => s.id === state.adminEditSetId) || state.db.sets[0];
-      const rules = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /groups/{id} { allow read: if true; allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }\n    match /sets/{id} { allow read: if request.auth != null; allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }\n    match /users/{uid} { allow read: if request.auth != null; allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.role == 'member'; allow update: if request.auth != null && request.auth.uid == uid; }\n    match /progress/{uid} { allow read: if request.auth != null; allow write: if request.auth != null && request.auth.uid == uid; }\n  }\n}";
+      const rules = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function isAdmin() {\n      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';\n    }\n    match /sets/{id} { allow read: if request.auth != null; allow write: if isAdmin(); }\n    match /users/{uid} { allow read: if request.auth != null; allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.role == 'member'; allow update: if request.auth != null && request.auth.uid == uid && request.resource.data.role == resource.data.role; }\n    match /progress/{uid} { allow read: if request.auth != null; allow write: if request.auth != null && request.auth.uid == uid; }\n  }\n}";
       return `
         <div class="max-w-4xl mx-auto">
           <h2 class="text-2xl font-extrabold text-forest mb-4">Admin Panel</h2>
           <div class="flex flex-wrap gap-2 mb-5">
-            ${['days','words','json','invite','rules'].map(t=>`<button onclick="state.adminTab='${t}';render()" class="px-4 py-2 rounded-xl text-xs font-semibold border ${state.adminTab===t?'bg-forest text-white border-forest':'bg-surface border-line'}">${t.toUpperCase()}</button>`).join('')}
+            ${['days','words','json','rules'].map(t=>`<button onclick="state.adminTab='${t}';render()" class="px-4 py-2 rounded-xl text-xs font-semibold border ${state.adminTab===t?'bg-forest text-white border-forest':'bg-surface border-line'}">${t.toUpperCase()}</button>`).join('')}
           </div>
           ${state.adminTab === 'days' ? `
             <form onsubmit="event.preventDefault();const id='day-'+Date.now();state.db.sets.push({id,title:this.title.value.trim(),subtitle:this.sub.value.trim()||'Vocabulary set',published:true,order:state.db.sets.length+1,words:[]});persistSets();this.reset();showToast('Day created!');render();" class="bg-surface border border-line rounded-2xl p-5 mb-4 grid sm:grid-cols-3 gap-3"><input name="title" required placeholder="Day 03" class="px-3 py-2 rounded-xl border border-line text-sm" /><input name="sub" placeholder="Subtitle" class="px-3 py-2 rounded-xl border border-line text-sm" /><button class="py-2 rounded-xl bg-forest text-white text-sm font-semibold">Create Day</button></form>
@@ -900,8 +868,6 @@
             </div>
           ` : state.adminTab === 'json' ? `
             <form onsubmit="event.preventDefault();try{const arr=JSON.parse(this.raw.value);const target=state.db.sets.find(s=>s.id===this.sid.value);target.words.push(...arr.map((w,i)=>({id:'w-'+Date.now()+'-'+i,word:w.word,ipa:w.ipa||'//',pos:w.pos||'Noun',meaning:w.meaning||'',bangla:w.bangla||'',synonyms:w.synonyms||[],antonyms:w.antonyms||['No direct antonym'],example:w.example||'',banglaExample:w.banglaExample||''})));persistSets();showToast('Imported '+arr.length+' words!');render();}catch(e){showToast('Invalid JSON','error');}" class="bg-surface border border-line rounded-2xl p-5 space-y-3"><select name="sid" class="px-3 py-2 rounded-xl border border-line text-sm font-bold">${state.db.sets.map(s=>`<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('')}</select><textarea name="raw" rows="8" placeholder='[{"word":"Candid","meaning":"Honest","bangla":"সৎ"}]' class="w-full p-3 rounded-xl border border-line font-mono text-xs"></textarea><button class="px-5 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold">Import JSON</button></form>
-          ` : state.adminTab === 'invite' ? `
-            <div class="bg-surface border border-line rounded-2xl p-5 space-y-3"><p class="text-xs font-bold uppercase text-muted">Group Invite Link (Active: ${escapeHtml(getExpectedInviteCode())})</p><div class="flex gap-2"><input readonly value="${escapeHtml(getInviteLink())}" class="flex-1 px-3 py-2 rounded-xl border border-line bg-cream font-mono text-xs" /><button onclick="copyText('${escapeHtml(getInviteLink())}')" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold">Copy</button></div></div>
           ` : `
             <div class="bg-surface border border-line rounded-2xl p-5 space-y-3"><div class="flex justify-between"><span class="text-xs font-bold uppercase text-muted">Firestore Rules</span><button onclick="copyText(decodeURIComponent('${encodeURIComponent(rules)}'))" class="text-xs font-bold text-forest">Copy Rules</button></div><pre class="p-4 rounded-xl bg-[#1F2A24] text-[#EAE4D9] text-xs overflow-x-auto">${escapeHtml(rules)}</pre></div>
           `}
@@ -951,9 +917,7 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-      captureInviteFromUrl();
       initFirebase();
-      syncGroupInviteCode().then(() => render());
       const uid = localStorage.getItem(SESSION_KEY);
       if (uid && state.db.users[uid]) state.currentUser = state.db.users[uid];
       render();
