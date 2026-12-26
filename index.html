@@ -118,7 +118,7 @@
       appId: "1:246570346622:web:8d72db03de0db77e02102f",
       measurementId: "G-8213RH1DKG"
     };
-    window.DEFAULT_INVITE_CODE = "VARSITY2026";
+    window.DEFAULT_INVITE_CODE = "VARSITY2027";
   </script>
 
   <script>
@@ -203,11 +203,11 @@
       return (sessionStorage.getItem(INVITE_KEY) || '').trim().toUpperCase();
     }
     function isInviteAuthorized() {
-      const valid = (state.db.inviteCode || window.DEFAULT_INVITE_CODE || 'VARSITY2026').toUpperCase();
+      const valid = (state.db.inviteCode || window.DEFAULT_INVITE_CODE || 'VARSITY2027').toUpperCase();
       return Boolean(getActiveInviteCode() && getActiveInviteCode() === valid);
     }
     function getInviteLink() {
-      const code = encodeURIComponent((state.db.inviteCode || window.DEFAULT_INVITE_CODE || 'VARSITY2026').toUpperCase());
+      const code = encodeURIComponent((state.db.inviteCode || window.DEFAULT_INVITE_CODE || 'VARSITY2027').toUpperCase());
       return window.location.origin + window.location.pathname + '?invite=' + code;
     }
 
@@ -220,11 +220,11 @@
       const today = new Date().toISOString().slice(0, 10);
       const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
       return {
-        inviteCode: window.DEFAULT_INVITE_CODE || 'VARSITY2026',
+        inviteCode: window.DEFAULT_INVITE_CODE || 'VARSITY2027',
         sets: JSON.parse(JSON.stringify(SEED_SETS)),
         users: {
           'uid-admin': { uid: 'uid-admin', displayName: 'Group Admin', email: 'admin@varsityvocab.local', password: 'admin123', role: 'admin', joinedAt: '2026-12-20' },
-          'uid-member': { uid: 'uid-member', displayName: 'Tasnim Rahman', email: 'member@varsityvocab.local', password: 'member123', role: 'member', joinedAt: '2026-12-21' }
+          'uid-member': { uid: 'uid-member', displayName: 'Ania Ahmed', email: 'member@varsityvocab.local', password: 'member123', role: 'member', joinedAt: '2026-12-21' }
         },
         progress: {
           'uid-admin': { learnedWordIds: SEED_SETS[0].words.map(w => w.id), knownWordIds: ['d1-01','d1-02','d1-03'], needsRevisionIds: ['d1-04'], flashcardReviewedCount: 14, quizHistory: [{ id: 'q1', date: today, scope: 'Day 01', total: 5, correct: 5, incorrect: 0, score: 100, missedWords: [] }], streak: 4, lastActiveDate: today, activityByDate: { [y]: 7, [today]: 10 } },
