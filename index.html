@@ -350,13 +350,20 @@
       if (!isFirebaseLive || !fbDb) return;
       try {
         const setsSnap = await fbDb.collection('sets').get();
-        if (!setsSnap.empty) {
-          state.db.sets = setsSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.order||99)-(b.order||99));
-        } else {
-          for (const s of SEED_SETS) {
-            await fbDb.collection('sets').doc(s.id).set(s, { merge: true });
-          }
-        }
+const existingIds = new Set(setsSnap.docs.map(d => d.id));
+let addedNewSet = false;
+
+for (const s of SEED_SETS) {
+  if (!existingIds.has(s.id)) {
+    await fbDb.collection('sets').doc(s.id).set(s, { merge: true });
+    addedNewSet = true;
+  }
+}
+
+const finalSnap = addedNewSet ? await fbDb.collection('sets').get() : setsSnap;
+state.db.sets = finalSnap.docs
+  .map(d => ({ id: d.id, ...d.data() }))
+  .sort((a, b) => (a.order || 99) - (b.order || 99));
         const usersSnap = await fbDb.collection('users').get();
         state.db.users = {};
         usersSnap.forEach(d => { state.db.users[d.id] = { uid: d.id, ...d.data() }; });
